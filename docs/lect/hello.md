@@ -55,11 +55,10 @@ automated process handled routine work, operators were still expected
 to notice trouble and take over. The better the automation worked,
 the less practice they had at taking over. [Lisanne Bainbridge, *Ironies of Automation* (1983)](https://www.sciencedirect.com/science/article/abs/pii/0005109883900468)
 
-Some checking can itself be automated. Ahmed, Devanbu, Treude, and Pradel
-found that LLMs could take over some software-engineering annotation
-tasks with agreement close to that of human raters. They studied when
-that substitution worked and how to decide which cases to delegate.
-[Ahmed et al., *Can LLMs Replace Manual Annotation of Software Engineering Artifacts?* (MSR 2025)](https://www.software-lab.org/publications/msr2025_LLM-annotation.pdf)
+In software, AI can make a patch cheap to produce while leaving someone
+else to check whether it works. Baltes, Cheong, and Treude studied how
+developers talk about low-quality AI output and the extra work it creates
+for reviewers and maintainers. [*An Endless Stream of AI Slop* (IEEE Software, 2026)](https://assets.empirical-software.engineering/pdf/ieeesw26-ai-slop.pdf)
 
 In our demo, ask one question: **If the agent reports success and the
 result looks wrong, what can you inspect or rerun yourself?** The papers
