@@ -1,4 +1,4 @@
-[Course home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
+[Home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
 
 # Course Policies
 
@@ -81,6 +81,11 @@ essay are individual work.
 Graded on in-class quizzes, a project, a mid-term and a final exam.
 591 students also write an essay. The final exam is worth exactly twice
 the mid-term. See the [course schedule](../../README.md#schedule) for exam and submission dates.
+Monthly project deliverables are assessed in a [live tutor demo](exchanges.md#graded-demo-with-your-tutor), beginning with a three-minute team video showing all required items.
+
+The January 12 and 19 quizzes are completion-only and can be done in class
+from the guided demo. No installation, coding assignment, team commitment,
+or project submission is required before the January 25 census.
 
 **CSC 491 (undergraduate) — total 100 marks:**
 

@@ -1,4 +1,4 @@
-[Course home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
+[Home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
 
 # TUIs
 
@@ -8,28 +8,34 @@ Design for both.
 
 ## Python prac: One screen, two ways to run
 
-From the course root, run `python3 starter/tui.py`. Use **j/k** or the
-arrow keys to select a workflow, **Enter** to run it, and **q** to quit.
-Copy the batch command from the screen and compare its result with what
-you saw. Test the same action without an interactive terminal:
+Start with [Prac 2 in Textual](textual.md). It has a dataset picker, a task
+and settings form, and a run history. Use its headless test to check the
+same operation in the batch interface.
 
-```sh
-python3 starter/tui.py --keys rq
-python3 starter/guru.py --config starter/config/classify.json
-```
+## Watch before Prac 2
 
-Read [the adapter](../../starter/tui.py). Python's `curses.wrapper`
-manages terminal setup and cleanup. The loop gets a key and a terminal
-size, `reduce` changes the selection, and `render` returns text. The
-run action calls the same function as the batch CLI. The `--keys` path
-lets a test exercise the adapter without a screen.
+![Harlequin terminal SQL IDE with a schema browser, editor, and result grid](https://mintcdn.com/upsun-c9761871/tziXiwEbbKjwbX3l/images/posts/hands-on/how-to-use-harlequin-sql-ide-with-upsun/harlequin-interface.webp?fit=max&auto=format&n=tziXiwEbbKjwbX3l&q=85&s=5fe5d841457ebc2cc5e3db422be98abe)
 
-For Prac 2, build one screen or add one action to the example. Show the
-current workflow and the equivalent batch command. Automate a key sequence
-and compare its result with the batch result. Try 80×24 and a narrower
-terminal, then have someone else discover the new action from the screen.
-Keep color optional. See the [Python curses guide](https://docs.python.org/3/howto/curses.html)
-and the [course setup](../../starter/README.md) for platform support.
+*Harlequin in the terminal. Screenshot hosted by Upsun.*
+
+- **Harlequin** uses Textual for a full SQL workbench. Watch how a user
+  discovers the schema, edits SQL, and inspects results. Ask what a script
+  needs to repeat the query. Harlequin and its batch companion `hsql`
+  share configuration and adapters. [Project](https://harlequin.sh/) ·
+  [Demo with its creator](https://www.youtube.com/watch?v=T6Q66iGUgXc)
+- **Posting** has a command palette, keyboard jump mode, and an export to
+  `curl`. Compare that export with Guru's replay command. In both cases
+  you can take an operation you explored on screen and run it from a
+  script. [Interactive demo](https://posting.sh/)
+- **Why Python TUIs?** The Short points out where terminal apps already fit:
+  SSH sessions, containers, and headless servers. Rich formats output;
+  Textual adds interactive widgets, state and events, and a headless test
+  driver. The last part matters when an exchange partner has to demonstrate
+  that a keyboard workflow actually works. [YouTube Short](https://www.youtube.com/shorts/M0Roi1ozMhY)
+
+See the [Guru walkthrough](../media/guru-textual-demo.mp4) for our own
+version: reject an invalid task, compare one tree with 30, and replay the
+winning command from the shell.
 
 ## What is a TUI?
 
@@ -590,6 +596,31 @@ would expect to be obsolete.
   "is it correct?" or "what should it do?". That record is a prior, not
   a proof — this time could differ, and saying so is not an argument
   that it will.
+
+## Optional: See the terminal mechanics with curses
+
+From the course root, run `python3 starter/tui.py`. Use **j/k** or the
+arrow keys to select a workflow, **Enter** to run it, and **q** to quit.
+Copy the batch command from the screen and compare its result with what
+you saw. Test the same action without an interactive terminal:
+
+```sh
+python3 starter/tui.py --keys rq
+python3 starter/guru.py --config starter/config/classify.json
+```
+
+Read [the adapter](../../starter/tui.py). Python's `curses.wrapper`
+manages terminal setup and cleanup. The loop gets a key and a terminal
+size, `reduce` changes the selection, and `render` returns text. The
+run action calls the same function as the batch CLI. The `--keys` path
+lets a test exercise the adapter without a screen.
+
+If you want to explore the terminal mechanics, build one screen or add one action to the example. Show the
+current workflow and the equivalent batch command. Automate a key sequence
+and compare its result with the batch result. Try 80×24 and a narrower
+terminal, then have someone else discover the new action from the screen.
+Keep color optional. See the [Python curses guide](https://docs.python.org/3/howto/curses.html)
+and the [course setup](../../starter/README.md) for platform support.
 
 ## Provenance
 

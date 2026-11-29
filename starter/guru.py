@@ -156,11 +156,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--describe", action="store_true", help="Print capabilities and defaults as JSON.")
     parser.add_argument("--config", help="Path to a JSON configuration.")
+    parser.add_argument("--task", choices=TASKS, help="Override the configured task.")
+    parser.add_argument("--dataset", help="Override the configured CSV path.")
     parser.add_argument("--seed", type=int, help="Override the configured seed.")
     parser.add_argument("--trees", type=int, help="Override the configured ensemble size.")
     args = parser.parse_args()
     try:
-        result = describe() if args.describe else run(config_from(args.config, seed=args.seed, trees=args.trees))
+        overrides = vars(args).copy()
+        path = overrides.pop("config")
+        listing = overrides.pop("describe")
+        result = describe() if listing else run(config_from(path, **overrides))
         print(json.dumps(result, sort_keys=True, allow_nan=False))
     except (ValueError, OSError, csv.Error) as err:
         parser.error(str(err))

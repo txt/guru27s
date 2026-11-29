@@ -1,4 +1,4 @@
-[Course home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
+[Home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
 
 # Are you a guru?
 

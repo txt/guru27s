@@ -1,10 +1,10 @@
 # Hello, guru: software for agents
 
+[Home](../../README.md) · [Setup](../../starter/README.md) · [Project](project.md)
+
 **Agents amplify the costs of bad software architecture**.
 
 **If an agent cannot use your software, your software is not finished.**
-
-[Course home](../../README.md) · [Setup](../../starter/README.md) · [Project](project.md)
 
 ## Back to the future
 
@@ -16,14 +16,17 @@ repeatable experiments. Bring those ideas forward. Give the human and the
 agent a way to do the same work, and give both evidence that the work is
 done.
 
-Watch one operation three ways. From the course root, first run this:
+Watch the instructor run one operation three ways. You can follow along
+from the screen, with no installation or programming needed before census.
+If you want to try it yourself, run this from the course root:
 
 ```sh
 python3 starter/guru.py --config starter/config/classify.json
 ```
 
-Then run `python3 starter/tui.py`, choose **classify**, and press Enter.
-Copy its replay command and run it. Finally, give an agent your goal and
+Then launch the [Textual starter](textual.md), choose **Classification**,
+and run it with **Ctrl+R**. Press **F6** to print the replay command, then run
+it in the shell. Finally, give an agent your goal and
 `python3 starter/guru.py --describe`. Ask it to find and run the workflow
 and cite the output it used to check its answer.
 
@@ -40,104 +43,20 @@ available through an interactive interface must also be available in
 non-interactive batch mode from a CLI. No business logic should be trapped
 inside a GUI or TUI.
 
-The course is not primarily about building agents. It is about building
-software that agents can use. This makes it less dependent on whichever
-AI framework happens to be fashionable in Spring 2027.
-
-## The software guru's toolbox
-
-Draw from any discipline that makes software easier to discover, understand,
-operate, compose, verify, and repair. These are candidate principles, not
-mandatory patterns; prefer the simplest mechanism that meets the contract.
-
-| Principle | Why it matters for agents |
-|---|---|
-| **Architecture** | |
-| Data / model / dialog; MVC | Separate information, decisions, and interaction. |
-| Three-tier architecture | Separate presentation, computation, and persistence. |
-| Separation of concerns | Change one thing without breaking another. |
-| Information hiding | Agents need contracts, not entire implementations. |
-| Ports and adapters | GUI, CLI, API, and agent interfaces share one core. |
-| Single source of truth (SSOT) | Derive consistent interfaces, schemas, and documentation from canonical definitions. |
-| **Programming** | |
-| Program into the data | Replace complicated control logic with inspectable data. |
-| DSLs | Give agents a compact vocabulary of legal operations. |
-| Higher-order functions (HOFs) | Make policies, scoring functions, and algorithms interchangeable. |
-| Functional programming | Minimize hidden state and side effects. |
-| Functional core, imperative shell | Isolate effects from deterministic logic. |
-| Declarative programming | Specify what is wanted rather than every step. |
-| Reflection and introspection | Let software describe itself. |
-| Metaprogramming | Generate code, tests, documentation, and interfaces from common specifications. |
-| **The Unix philosophy** | |
-| Modularity | Small tools that do one thing well. |
-| Composition; pipes and filters | Combine tools through explicit inputs and outputs. |
-| Clarity, separation, simplicity | Reduce unnecessary complexity. |
-| Transparency | Make internal operations inspectable. |
-| Representation | Encode knowledge in data so logic can be simple. |
-| Least surprise | Consistent conventions reduce mistakes. |
-| Silence | Avoid unnecessary output that consumes context. |
-| Repair and robustness | Fail visibly with actionable diagnostics. |
-| Economy and optimization | Minimize human, computational, and token costs; optimize when justified. |
-| Generation | Derive repetitive artifacts automatically. |
-| Diversity and extensibility | Support alternative approaches rather than one mandated solution. |
-| **Verification** | |
-| Test-driven development (TDD) | Give agents executable specifications. |
-| Design by contract; types and schemas | Make preconditions, postconditions, and invariants explicit. |
-| Property-based testing | Test general properties rather than isolated examples. |
-| Metamorphic testing | Check relationships when correct outputs are unknown. |
-| Differential and contract testing | Compare implementations and check interface parity. |
-| Continuous integration | Rapid, independent feedback on agent-generated changes. |
-| **Reliability and safety** | |
-| Dependency injection | Substitute implementations or test doubles. |
-| Idempotence | Retry safely. |
-| Transactions | Avoid partially completed changes. |
-| Checkpointing and resumability | Resume interrupted tasks. |
-| Least privilege | Limit the damage an agent can cause. |
-| Sandboxing and trust boundaries | Isolate untrusted operations and data. |
-| Dry runs, approval, and undo | Inspect consequences before committing. |
-| Resource budgets, timeouts, cancellation | Bound time, tokens, money, and computation. |
-| Rate limiting and backpressure | Avoid overwhelming services. |
-| Versioning and compatibility | Preserve existing workflows. |
-| **Knowledge management** | |
-| Literate programming | Keep explanations close to implementations. |
-| Progressive disclosure | Reveal information only when needed. |
-| Provenance and audit logs | Know where information came from and reconstruct decisions. |
-| Reproducibility | Replay experiments and operations. |
-| Machine-readable documentation and capability discovery | Allow agents to discover commands, defaults, schemas, and constraints. |
-| Structured diagnostics and observability | Expose errors, progress, and intermediate results; separate diagnostics from data output. |
-| Context engineering | Retrieve relevant information rather than everything. |
-| **Experimental software engineering** | |
-| WEKA-style component architecture | Swap implementations without changing experiments. |
-| Evaluation-driven development | Measure whether software actually solves tasks. |
-| Generate and select | Find good solutions among competing alternatives. |
-| Ablation | Discover which components are necessary. |
-| YAGNI / KISS | Avoid complexity whose benefits have not been demonstrated. |
-
-### Especially interesting teaching opportunities
-
-- **DSLs:** Instead of asking an LLM to generate arbitrary Python, give it a small language in which legal actions are easy to express and illegal actions are difficult or impossible to express.
-- **HOFs:** Instead of rewriting an algorithm, supply a different scoring function, distance function, stopping rule, or selection policy.
-- **TDD:** Tests become executable instructions to agents, providing independent feedback on whether a requirement was understood.
-- **SSOT:** Define something once, then derive GUI/TUI controls, CLI arguments, validation rules, documentation, and agent tool schemas.
-- **Unix:** Fifty years of experience designing software whose users are often other programs.
+We build software that people and agents can use through the same
+commands. The project starts with working data-mining code.
 
 ![One core, many clients](diagrams/common-core.svg)
 
-## A WEKA for agents?
+## What you'll do
 
-WEKA provides interchangeable learning components, common data representations,
-evaluation protocols, and an Experimenter for systematic comparisons.
-What would the equivalent look like for agent-oriented tools?
+In the first two meetings, watch a run, find one command, and explain
+what the output tells you. You can do this from the instructor's screen.
+After census, you'll port a small Lua function, extend a Textual screen,
+and check that the batch command gives the same result.
 
-| WEKA | Agent-oriented equivalent |
-|---|---|
-| Instances | Tasks, context, evidence |
-| Filters | Context selection and compression |
-| Classifiers | Reasoning and decision strategies |
-| Meta-learners | Agent composition and orchestration |
-| Evaluation | Success, cost, reliability |
-| Experimenter | Agent strategy tournaments |
-| KnowledgeFlow | Composable agent workflows |
-
-Rather than engineering one elaborate agent, build reusable components,
-compose candidate workflows, and experimentally find effective ones.
+Later, you'll learn to [compare models and label budgets](data-mining.md),
+[save and replay a configuration](configuration.md), and
+[hand off your tool to another team](exchanges.md). The
+[schedule](../../README.md#schedule) lists the required work. The
+[optional toolbox](toolbox.md) is there when you need ideas for a redesign.

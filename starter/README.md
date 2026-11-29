@@ -1,12 +1,11 @@
 # Set up and run Guru
 
-[Course home](../README.md) · [Project](../docs/lect/project.md)
+[Home](../README.md) · [Project](../docs/lect/project.md)
 
 Use Python 3.10 or newer, Git, and a terminal. Install Lua or LuaJIT for the
 first porting prac. The bundled Python batch examples use the standard
-library. The TUI uses Python's `curses` on macOS and Linux. Windows users
-can run the batch examples in native Python and use WSL or an SSH host for
-the TUI.
+library. The [main TUI uses Textual](../docs/lect/textual.md). A small
+`curses` example is optional and works on macOS and Linux or via WSL/SSH.
 
 Clone the course and [MOOT](https://github.com/timm/moot). Install MOOT at
 `~/gh/moot`. The bundled examples are small smoke tests. Use MOOT for actual
@@ -20,9 +19,8 @@ cd "$HOME/gh/guru27s"
 ```
 
 If a checkout already exists, use it. The commands below assume the course
-root. You can also launch the TUI from another directory with
-`python3 "$HOME/gh/guru27s/starter/tui.py"`. It finds the bundled profiles
-and displays a batch command you can run from there.
+root. Both interactive adapters can also be launched using the full path
+to the script. They find bundled assets in the course checkout.
 
 ```sh
 python3 starter/guru.py --help
@@ -30,19 +28,19 @@ python3 starter/guru.py --describe
 python3 starter/guru.py --config starter/config/classify.json
 python3 starter/guru.py --config starter/config/regress.json
 python3 starter/guru.py --config starter/config/optimize.json
-python3 starter/tui.py
 ```
+
+For the interactive app and its install steps, see [Prac 2](../docs/lect/textual.md).
 
 The classification smoke test reports **AUC 100.0**, baseline **50**, with
 **90 training rows** and **30 test rows**. The toy dataset deliberately has an
 easy signal. It checks the install and the batch/TUI agreement. It makes no
 claim about performance on real datasets.
 
-In the screen, use **j/k** or the arrow keys to choose a workflow,
-**Enter/r** to run, and **q** to quit. Press **p** to leave the TUI and print
-the full batch command for copying, even on a narrow terminal. To exercise the TUI adapter without a terminal, run
-`python3 starter/tui.py --keys rq`. The JSON contains both the result and
-the replay arguments. The first prac's Lua reference is runnable with
+In Textual, press **Ctrl+R** to run the current workflow and **F6** to
+exit and print its batch command. The optional `curses` example still runs
+with `python3 starter/tui.py`. Try `python3 starter/tui.py --keys rq` for
+a headless exercise with that smaller adapter. The Lua reference runs with
 `lua starter/shuffle.lua 42 10` or with `luajit` in place of `lua`.
 
 To try MOOT with the original active-learning runner:
@@ -66,8 +64,9 @@ record the dataset path and the MOOT commit along with the run settings.
   The course copy of active learning restricts acquisition to the supplied
   training rows. The course wrapper also learns preprocessing on training
   rows and uses the training-fold objective scales during optimization.
-- [guru.py](guru.py) and [tui.py](tui.py) are small examples of a batch
-  entry point and an interactive adapter. The starter validates course
+- [guru.py](guru.py) is the batch entry point. The
+  [Textual workbench](textual_tui.py) and [optional curses example](tui.py)
+  are interactive adapters over it. The starter validates course
   configurations and reports an effective config with the score.
 - [shuffle.lua](shuffle.lua) is adapted from the instructor's
   [Lua Balsa code](https://github.com/timm/enuf-dev/blob/8b444e1/balsa.lua).

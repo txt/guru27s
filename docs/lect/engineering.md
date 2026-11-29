@@ -1,6 +1,6 @@
 # Engineering the shared tool
 
-[Course home](../../README.md) · [Project](project.md) · [Exchange cards](exchanges.md)
+[Home](../../README.md) · [Project](project.md) · [Exchange cards](exchanges.md)
 
 ## Contracts and test oracles
 

@@ -37,16 +37,23 @@ Census is January 25, reading day is April 28, and spring grades are due May
 
 ## Schedule
 
+**Before the January 25 census:** come try the course. January 12 and 19
+are guided sessions with short completion-only quizzes. You can follow
+along with the instructor's screen or work with a partner. There is no
+required install, coding assignment, team commitment, or project
+submission before census. Setup instructions are available if you want
+to try the demo early.
+
 Submissions are due at the start of class unless marked **in class**.
 Pracs are in-class activities. The numbered project submissions are specified
 in the [project brief](docs/lect/project.md#milestones-and-submissions).
 
 | Date | Lecture | In-class prac | Submission | Review |
 |---|---|---|---|---|
-| Jan 12 | [Hello, guru](docs/lect/hello.md) | [P0. Observe and replay](docs/lect/project.md#weekly-pracs) | — | [Back to the future](docs/lect/hello.md#back-to-the-future) |
-| Jan 19 | [Data mining with Balsa](docs/lect/data-mining.md) | [Prac 1. Port the Lua shuffle](docs/lect/project.md#weekly-pracs) | — | [Differential testing](docs/lect/data-mining.md#prac-1-port-and-compare) |
-| Jan 26 | [Python TUIs](docs/lect/tui.md#python-prac-one-screen-two-ways-to-run) | [Prac 2. Build one TUI screen](docs/lect/project.md#weekly-pracs) | P1 port; P2 screen (**in class**) | [First-run checklist](starter/README.md) |
-| Feb 02 | [Contracts and test oracles](docs/lect/engineering.md#contracts-and-test-oracles) | Prac 3. Test a likely mistake | — | [What went wrong?](docs/lect/project.md#what-to-observe) |
+| Jan 12 | [Hello, guru](docs/lect/hello.md) | Guided demo: follow one run from screen to shell | — | [Back to the future](docs/lect/hello.md#back-to-the-future) |
+| Jan 19 | [A tour of terminal tools](docs/lect/tui.md#watch-before-prac-2) | Guided demo: find one command and explain one result | — | [Guru walkthrough](docs/media/guru-textual-demo.mp4) |
+| Jan 26 | [Data mining with Balsa](docs/lect/data-mining.md) | [Prac 1. Port the Lua shuffle](docs/lect/data-mining.md#prac-1-port-and-compare) | — | [First-run checklist](starter/README.md) |
+| Feb 02 | [Textual and test oracles](docs/lect/engineering.md#contracts-and-test-oracles) | [Prac 2. Extend one Textual screen](docs/lect/textual.md); Prac 3. Test one likely mistake | P1 port; P2 screen (**in class**) | [First tutor demo](docs/lect/exchanges.md#graded-demo-with-your-tutor) |
 | Feb 09 | [Evaluation and label budgets](docs/lect/data-mining.md#active-learning) | Prac 4. Compare two acquisition strategies | P3 oracles | [Metrics and splits](docs/lect/data-mining.md) |
 | Feb 16 | **Wellness Day. No class.** | — | — | — |
 | Feb 23 | [Discoverability and feedback](docs/lect/engineering.md#discoverability-and-feedback) | Prac 5. February tool exchange | P4 first prototype; P5 exchange evidence (**in class**) | [Exchange card](docs/lect/exchanges.md#february-discover-and-recover) |

@@ -1,6 +1,6 @@
 # Data mining with Balsa
 
-[Course home](../../README.md) · [Starter](../../starter/README.md) · [Project](project.md)
+[Home](../../README.md) · [Starter](../../starter/README.md) · [Project](project.md)
 
 ## Three questions, one table
 

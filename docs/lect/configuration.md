@@ -1,6 +1,6 @@
 # Software configuration
 
-[Course home](../../README.md) · [Project](project.md) · [Exchange cards](exchanges.md)
+[Home](../../README.md) · [Project](project.md) · [Exchange cards](exchanges.md)
 
 A configurable product has more than one legitimate behavior. A learner's
 seed changes the sample, its tree count changes fit cost, and an acquisition

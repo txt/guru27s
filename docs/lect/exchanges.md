@@ -1,6 +1,6 @@
 # Monthly tool exchanges
 
-[Course home](../../README.md) · [Project](project.md) · [Policies](policies.md)
+[Home](../../README.md) · [Project](project.md) · [Policies](policies.md)
 
 Give the receiving team a goal, the checkout, and any dataset or saved run
 on the card. Give them time to discover the commands before offering help.
@@ -8,11 +8,11 @@ The authors observe. Use team identifiers in shared notes. Record the
 first block, the hint given, whether the task finished, and the output
 the recipient used to decide it worked.
 
-## January: Smoke test
+## First build: Smoke test
 
-Run the provided seeded workflow on a fresh checkout. Do it through the
-CLI and the TUI, then compare the results. This is an instructor-provided
-check before the formal peer exchanges begin.
+Before census, watch the instructor's guided run. After census, run the
+provided seeded workflow in the CLI and the TUI and compare the results.
+This is an instructor-provided check before the formal peer exchanges begin.
 
 ## February: Discover and recover
 
@@ -60,9 +60,26 @@ what another user could actually do.
 | Compose and extend | A user replays or combines operations. A developer can find and test a single extension point. |
 | Work across interfaces and platforms | Batch and TUI agree on the same supported workflow. A clean checkout in a second environment can replay it. |
 
-For grading each submission, use four equal parts: **runnable delivery**,
-**correctness evidence**, **handoff or reproducibility**, and **engineering
-judgment**. For the port, the handoff evidence is the comparison command.
-For a formal exchange, include the observation record. For P10, show the
-chain from one observed failure to a test, a change, and an independent
-rerun. A well-documented failure can earn evidence and judgment credit.
+### Graded demo with your tutor
+
+Each monthly deliverable is assessed in a live tutor session. Start with
+a **three-minute video made by your team** that shows every required item
+for that month's submissions. Show the tool running and its actual output.
+Name the submission number as you cover it so the tutor can follow the
+checklist. A working command and the code revision must accompany the video.
+
+For the final milestone, show how someone discovers an operation, what
+happens when they make a plausible mistake, and how they can replay or
+extend the workflow. Include the second-platform evidence and one observed
+handoff failure, the change it prompted, and the result of a rerun.
+
+After the video, the tutor will ask you to **run or change something live**
+and explain what happens. Keep the tool, config, and data ready. Every team
+member should be able to explain their contribution. Use the peer-exchange
+record as evidence of how the software behaved with a new operator.
+
+The tutor grades the required items against four equally weighted criteria:
+**runnable delivery**, **correctness evidence**, **handoff or reproducibility**,
+and **engineering judgment**. For the port, the handoff evidence is the
+comparison command. For a formal exchange, include the observation record.
+A well-documented failure can earn evidence and judgment credit.

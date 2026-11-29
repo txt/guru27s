@@ -1,6 +1,6 @@
 # Project: one data-mining tool, three kinds of users
 
-[Course home](../../README.md) · [Starter](../../starter/README.md) · [Exchange cards](exchanges.md) · [Grading policies](policies.md)
+[Home](../../README.md) · [Starter](../../starter/README.md) · [Exchange cards](exchanges.md) · [Grading policies](policies.md)
 
 In teams of three, take over the supplied Balsa and active-learning code
 and build a small WEKA-like tool. Use the existing classification,
@@ -96,13 +96,14 @@ introduce new architecture and test whether it actually helps. This is TDD
 Project marks are 33 for CSC 491 and 21 for CSC 591. P1–P10 each count for
 one tenth of the project component. [Policies](policies.md) govern late
 work and team participation. Submit a repository revision and short run
-instructions through the course's submission channel. Keep participant and
+instructions through the course's submission channel. The first hands-on build begins
+after census on January 26. Keep participant and
 student records out of public repositories.
 
 | Month | Submission | Minimum evidence |
 |---|---|---|
-| January | **P1 · Jan 26. Port** | Runnable Python shuffle, comparison with Lua, and a permutation test. |
-| January | **P2 · Jan 26, in class. Screen** | One TUI action, a fixed workflow run in batch, and evidence that the results match. Use the smoke test rather than a formal peer exchange. |
+| First build | **P1 · Feb 2. Port** | Runnable Python shuffle, comparison with Lua, and a permutation test. |
+| First build | **P2 · Feb 2, in class. Screen** | One TUI action, a fixed workflow run in batch, and evidence that the results match. Use the smoke test rather than a formal peer exchange. |
 | February | **P3 · Feb 9. Oracles** | Tests derived from two plausible failures, with a valid comparison case. |
 | February | **P4 · Feb 23. Prototype** | A discoverable batch/TUI workflow, help, and one mistake prevented or explained. |
 | February | **P5 · Feb 23, in class. Exchange** | A cold run by another team, one observed failure, and a runnable reproduction or test case. |
@@ -112,6 +113,8 @@ student records out of public repositories.
 | April | **P9 · Apr 20, in class. Unfamiliar-task exchange** | A transcript or observation sheet for an unfamiliar human and agent task, with one evidence-backed redesign candidate. |
 | April | **P10 · Apr 27. Redesign** | Repaired tool, regression test, and a before-and-after rerun by someone other than the author. Show any remaining limitation. |
 
+Each monthly deliverable is graded in a [live demo with your tutor](exchanges.md#graded-demo-with-your-tutor). Start with a **three-minute team video** showing every required item for that month. Bring the working software so the tutor can ask you to run or change it.
+
 For each formal exchange rotate the author, operator, and observer roles.
 Work from the [task cards and rubric](exchanges.md). Use the same rubric
 each month as the tasks get harder.
@@ -120,10 +123,10 @@ each month as the tasks get harder.
 
 | Date | In-class work |
 |---|---|
-| Jan 12 | **P0.** Observe a starter run. Find one thing a newcomer needs to ask. Replay the displayed command and compare the output. |
-| Jan 19 | **Prac 1.** Port the supplied [Lua shuffle](data-mining.md#prac-1-port-and-compare) to Python and compare fixed seeds. |
-| Jan 26 | **Prac 2.** Add [one TUI screen](tui.md#python-prac-one-screen-two-ways-to-run) over a batch operation. Check the two results. |
-| Feb 2 | **Prac 3.** Write a test for a plausible mistake or a broken data invariant. |
+| Jan 12 | **Guided tour.** Watch a starter run and point out where to find its result. No setup required. |
+| Jan 19 | **Guided tour.** Find one operation in a demo. Say what the result tells you. No code to submit. |
+| Jan 26 | **Prac 1.** Port the supplied [Lua shuffle](data-mining.md#prac-1-port-and-compare) to Python and compare fixed seeds. |
+| Feb 2 | **Prac 2.** Add [one Textual screen](textual.md) over a batch operation. Check the two results. **Prac 3.** Start a test for a plausible mistake or a broken data invariant. |
 | Feb 9 | **Prac 4.** Compare smart and random acquisition using the same seeds and label budget. |
 | Feb 23 | **Prac 5.** Exchange the tool. Observe discovery, a first error, and recovery. |
 | Mar 2 | **Prac 6.** Override a default, save the effective config, and replay it. |

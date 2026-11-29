@@ -42,3 +42,6 @@ luac.out
 
 # Python starter bytecode
 __pycache__/
+
+# Optional Textual virtual environment
+.venv/
