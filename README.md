@@ -2,7 +2,7 @@
 
 # Software Gurus · Spring 2027
 
-[Hello](docs/lect/hello.md) · [Setup](starter/README.md) · [Schedule](#schedule) · [Project and teams](docs/lect/project.md) · [Policies](docs/lect/policies.md)
+[Hello](docs/lect/hello.md) · [Setup](starter/README.md) · [Course map](#course-map) · [Schedule](#schedule) · [Project and teams](docs/lect/project.md) · [Policies](docs/lect/policies.md)
 
 **Agents amplify the costs of bad software architecture.**
 
@@ -22,6 +22,24 @@ optimization code in Balsa and build a terminal interface over it. The same
 workflows must also run in batch. Other teams will try your tool without your
 help, including on a different platform. Their failures will tell you what
 to fix and what to test.
+
+## Course map
+
+- **One tool, three users.** Build for novices, experts, and agents with a
+  shared batch and terminal interface. [Hello](docs/lect/hello.md) · [Textual](docs/lect/textual.md)
+- **Data mining and experiments.** Compare baselines, trees, ensembles, and
+  active-learning strategies on the same data and budget. [Data mining](docs/lect/data-mining.md)
+- **Composition and extension.** Separate computation from the interface.
+  Swap a scorer, reuse a command, and measure the cost. [Composition and policy](docs/lect/engineering.md#composition-policy-and-scale)
+- **Configuration and reproducibility.** Make settings discoverable,
+  validate choices, and replay an effective configuration. [Configuration](docs/lect/configuration.md)
+- **Verification and recovery.** Catch bad inputs, check the result, and
+  turn a reported failure into a regression test. [Test oracles](docs/lect/engineering.md#contracts-and-test-oracles) · [Debugging](docs/lect/engineering.md#debugging-and-redesign)
+- **Handoff and portability.** Watch someone else use the tool, try it on
+  another platform, and use the evidence to improve it. [Project](docs/lect/project.md) · [Team exchanges](docs/lect/exchanges.md)
+
+[Optional toolbox](docs/lect/toolbox.md) has additional patterns to draw on
+when a project needs them.
 
 ## Class logistics
 
