@@ -1,0 +1,1 @@
+{"task":"regression","dataset":"starter/data/latency.csv","seed":42,"trees":30}

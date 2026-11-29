@@ -1,19 +1,4 @@
-<p align="center">
-  <a href="https://github.com/txt/guru27s/blob/main/README.md"><img 
-     src="https://img.shields.io/badge/Home-%23ff5733?style=flat-square&logo=home&logoColor=white" /></a>
-  <a href="https://github.com/txt/guru27s/blob/main/docs/lect/policies.md"><img 
-      src="https://img.shields.io/badge/Policies-%230055ff?style=flat-square&logo=openai&logoColor=white" /></a>
-  <a href="#"><img
-      src="https://img.shields.io/badge/Teams-%23ffd700?style=flat-square&logo=users&logoColor=white" /></a>
-  <a href="#"><img 
-      src="https://img.shields.io/badge/Lectures-%238a2be2?style=flat-square&logo=panopto&logoColor=white" /></a>
-  <a href="#"><img 
-      src="https://img.shields.io/badge/Moodle-%23dc143c?style=flat-square&logo=moodle&logoColor=white" /></a>
-  <a href="#"><img 
-      src="https://img.shields.io/badge/Chat-%23008080?style=flat-square&logo=discord&logoColor=white" /></a>
-  <a href="https://github.com/txt/guru27s/blob/main/LICENSE.md"><img 
-      src="https://img.shields.io/badge/©%20timm%202027-%234b4b4b?style=flat-square&logoColor=white" /></a></p>
-<p align="center"><img width="900" src="https://raw.githubusercontent.com/txt/guru27s/refs/heads/main/etc/img/banner.png" alt="guru"></p>
+[Course home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
 
 # Course Policies
 
@@ -22,7 +7,7 @@
 |What   | guru: software engineering for AI-assisted development |
 |Term   | 2027 Spring Term |
 |Subject / Catalog Nbr / Section | CSC 491, Section 014 (9808) — undergraduate <br> CSC 591, Section 014 (9812) — graduate |
-|When   | Tu 4:30PM - 7:15PM, Jan 11 – Apr 27, 2027 |
+|When   | Tu 4:30PM - 7:15PM, Jan 12 – Apr 27, 2027 |
 |Where  | 02211 Textiles Complex |
 |Who    | Lecturer: [Prof Tim Menzies](http://timm.fyi), <timm@ieee.org> |
 |Office hours | By appointment |
@@ -31,8 +16,8 @@
 |Textbook | None |
 |Auditing | Not permitted |
 
-The two section numbers are one class, meeting together. The only
-difference is the essay, which 591 students write and 491 students do not.
+The two section numbers are one class, meeting together. CSC 591 students also write a literature-based essay and have a different
+project weight.
 
 ## Course Description
 
@@ -40,51 +25,53 @@ Code generation is now cheap and checking it is not. This course is about
 the half of software engineering that did not get cheaper: deciding what a
 system should do, and knowing whether it does it.
 
-Students build one system across the semester and keep measuring it:
-generate test cases, check that the generation works, build something
-tunable, run it at scale, add decision support, then redesign it. Each
-stage reports what broke. Honest failed results score marks; hidden
-failures cost more than honest low ones.
+Students work in teams of three to extend a supplied data-mining system.
+They build batch and terminal workflows, design configuration contracts,
+evaluate their tool on real data, and exchange it with other teams. Each
+exchange tests whether a new user can discover an operation, avoid mistakes,
+replay a result, and run the tool in another environment. Teams use these
+observations to guide and test a redesign.
 
-The schedule of activities on the course README is subject to change,
-with appropriate notification to students.
+The [course schedule](../../README.md#schedule) may change with appropriate
+notification to students.
 
 ## Student Learning Outcomes
 
 Upon completion of this course, students will be able to:
 
-1. Design, implement and evaluate a working software system, tune it, and
-   run it against real data at scale, functioning effectively as a member
-   of a team of three.
-2. Analyze a problem to the point of a checkable claim — metric,
-   threshold, baseline — and build a runnable instrument that tests it.
-3. Generate test inputs automatically, and judge the result when no
-   expected output exists.
-4. Make informed judgments about AI assistants on real engineering tasks:
-   direct them, verify their output against evidence, and document their
-   errors.
-5. Communicate negative and surprising results honestly and precisely.
-6. (591 only) Survey and critique current SE methods against the research
-   literature, in writing, to publication standard.
+1. Analyze an observed computing problem and turn it into a requirement
+   with a baseline, a test, and a criterion for success.
+2. Design, implement, and evaluate a computing-based solution whose batch
+   and interactive interfaces share a core, validate configuration choices,
+   and produce reproducible runs on a second supported environment.
+3. Communicate a workflow and its results so another team can use it unaided,
+   interpret the outcome, and report a reproducible failure.
+4. Make informed professional judgments about data provenance, train/test
+   separation, and the verification and disclosure of AI-assisted work.
+5. Function effectively as a member of a team by rotating handoff roles,
+   giving actionable feedback, and acting on a recipient's evidence.
+6. Apply computing fundamentals to trace and evaluate a tree, ensemble, or
+   active-learning workflow, and use tests to check its implementation.
+7. **CSC 591 only.** Survey and critique current software engineering
+   methods against the research literature in a written essay.
 
 ### Mapping to NC State CSC Student Outcomes
 
-These course outcomes support the departmental
-[Student Outcomes](https://csc.ncsu.edu/academics/objectives-and-outcomes/)
-(SO1–SO6) as follows.
+The [department's undergraduate student outcomes](https://csc.ncsu.edu/academics/objectives-and-outcomes/)
+(SO1–SO6) provide the program mapping for CSC 491. Students in both sections
+carry out the shared project. The CSC 591 essay is assessed separately.
 
-| CSC Student Outcome | Course outcomes | Assessed by |
+| CSC outcome | Course outcomes | Assessed by |
 |---|---|---|
-| SO1 Analyze a complex computing problem and apply principles of computing | 2, 3 | Project, mid-term, final |
-| SO2 Design, implement and evaluate a computing-based solution | 1, 2 | Project |
-| SO3 Communicate effectively in a variety of professional contexts | 5, 6 | Project reports, 591 essay |
-| SO4 Recognize professional responsibilities and make informed judgments | 4, 5 | Project, AI-use disclosure |
-| SO5 Function effectively as a member or leader of a team | 1 | Project (teams of three) |
-| SO6 Apply computer science theory and software development fundamentals | 1, 3 | Project, quizzes, exams |
+| SO1 Analyze a complex computing problem | 1, 6 | P3 test oracles, midterm |
+| SO2 Design, implement, and evaluate a solution | 2, 6 | P4 prototype, P6 configuration, P7 portability, P10 redesign |
+| SO3 Communicate effectively in professional contexts | 3 | P5 and P9 handoffs, P8 results |
+| SO4 Make informed professional judgments | 4 | Project data and AI-use record, exam question |
+| SO5 Function effectively on a team | 5 | Recorded roles and feedback from P5, P7, and P9 |
+| SO6 Apply CS theory and software development fundamentals | 1, 2, 6 | P1 port, P3 tests, quizzes and exams |
 
-Every outcome above is claimed only because a graded deliverable
-measures it. The project is team work; the quizzes, exams and 591 essay
-are individual.
+See [the project brief](project.md) for submission evidence and
+[exchange cards](exchanges.md) for the assessment rubric.
 
 ## Student Performance Assessment
 
@@ -93,8 +80,7 @@ essay are individual work.
 
 Graded on in-class quizzes, a project, a mid-term and a final exam.
 591 students also write an essay. The final exam is worth exactly twice
-the mid-term. Exam dates and all due dates: see the schedule on the course
-[README](https://github.com/txt/guru27s/blob/main/README.md).
+the mid-term. See the [course schedule](../../README.md#schedule) for exam and submission dates.
 
 **CSC 491 (undergraduate) — total 100 marks:**
 

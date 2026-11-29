@@ -1,25 +1,35 @@
-<p align="center">
-  <a href="https://github.com/txt/guru27s/blob/main/README.md"><img 
-     src="https://img.shields.io/badge/Home-%23ff5733?style=flat-square&logo=home&logoColor=white" /></a>
-  <a href="https://github.com/txt/guru27s/blob/main/docs/lect/policies.md"><img 
-      src="https://img.shields.io/badge/Policies-%230055ff?style=flat-square&logo=openai&logoColor=white" /></a>
-  <a href="#"><img
-      src="https://img.shields.io/badge/Teams-%23ffd700?style=flat-square&logo=users&logoColor=white" /></a>
-  <a href="#"><img 
-      src="https://img.shields.io/badge/Lectures-%238a2be2?style=flat-square&logo=panopto&logoColor=white" /></a>
-  <a href="#"><img 
-      src="https://img.shields.io/badge/Moodle-%23dc143c?style=flat-square&logo=moodle&logoColor=white" /></a>
-  <a href="#"><img 
-      src="https://img.shields.io/badge/Chat-%23008080?style=flat-square&logo=discord&logoColor=white" /></a>
-  <a href="https://github.com/txt/guru27s/blob/main/LICENSE.md"><img 
-      src="https://img.shields.io/badge/©%20timm%202027-%234b4b4b?style=flat-square&logoColor=white" /></a></p>
-<p align="center"><img width="900" src="https://raw.githubusercontent.com/txt/guru27s/refs/heads/main/etc/img/banner.png" alt="guru"></p>
+[Course home](../../README.md) · [Schedule](../../README.md#schedule) · [Project](project.md) · [Policies](policies.md)
 
 # TUIs
 
 Two audiences read what you build: humans,  and other
 programs (including AIs) pulling your code apart for the useful bits.
 Design for both.
+
+## Python prac: One screen, two ways to run
+
+From the course root, run `python3 starter/tui.py`. Use **j/k** or the
+arrow keys to select a workflow, **Enter** to run it, and **q** to quit.
+Copy the batch command from the screen and compare its result with what
+you saw. Test the same action without an interactive terminal:
+
+```sh
+python3 starter/tui.py --keys rq
+python3 starter/guru.py --config starter/config/classify.json
+```
+
+Read [the adapter](../../starter/tui.py). Python's `curses.wrapper`
+manages terminal setup and cleanup. The loop gets a key and a terminal
+size, `reduce` changes the selection, and `render` returns text. The
+run action calls the same function as the batch CLI. The `--keys` path
+lets a test exercise the adapter without a screen.
+
+For Prac 2, build one screen or add one action to the example. Show the
+current workflow and the equivalent batch command. Automate a key sequence
+and compare its result with the batch result. Try 80×24 and a narrower
+terminal, then have someone else discover the new action from the screen.
+Keep color optional. See the [Python curses guide](https://docs.python.org/3/howto/curses.html)
+and the [course setup](../../starter/README.md) for platform support.
 
 ## What is a TUI?
 
