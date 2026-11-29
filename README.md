@@ -38,7 +38,7 @@ to fix and what to test.
 - **Handoff and portability.** Watch someone else use the tool, try it on
   another platform, and use the evidence to improve it. [Project](docs/lect/project.md) · [Team exchanges](docs/lect/exchanges.md)
 
-[Optional toolbox](docs/lect/toolbox.md) has additional patterns to draw on
+[Optional toolbox](docs/lect/hello.md#the-software-gurus-toolbox) has additional patterns to draw on
 when a project needs them.
 
 ## Class logistics
