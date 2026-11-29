@@ -55,8 +55,14 @@ what the output tells you. You can do this from the instructor's screen.
 After census, you'll port a small Lua function, extend a Textual screen,
 and check that the batch command gives the same result.
 
-Later, you'll learn to [compare models and label budgets](data-mining.md),
-[save and replay a configuration](configuration.md), and
-[hand off your tool to another team](exchanges.md). The
-[schedule](../../README.md#schedule) lists the required work. The
-[optional toolbox](toolbox.md) is there when you need ideas for a redesign.
+## Where these ideas show up
+
+- [One operation in the TUI and in batch](textual.md#follow-one-interaction-through-the-source)
+- [Baselines, trees, ensembles, and active learning](data-mining.md)
+- [Commands that compose and scoring policies you can swap](engineering.md#composition-policy-and-scale)
+- [Configuration, validation, and replay](configuration.md)
+- [Test oracles and diagnosing failures](engineering.md#contracts-and-test-oracles)
+- [Portability and the team handoff](engineering.md#portability-and-clean-checkout) · [Exchange exercises](exchanges.md)
+
+The [schedule](../../README.md#schedule) lists the required work.
+The [optional toolbox](toolbox.md) has more ideas for a redesign.
