@@ -5,8 +5,9 @@ import json
 import shlex
 import sys
 from dataclasses import dataclass, replace
+from pathlib import Path
 
-from guru import config_from, run
+from guru import COURSE_ROOT, config_from, run
 
 PROFILES = ("classify", "regress", "optimize")
 
@@ -17,20 +18,22 @@ class State:
     result: dict | None = None
     message: str = ""
     quitting: bool = False
+    print_replay: bool = False
 
 
 def reduce(state, key):
     if key in ("j", "k"):
         step = 1 if key == "j" else -1
         return State((state.selected + step) % len(PROFILES))
-    if key == "q":
-        return replace(state, quitting=True)
+    if key in ("q", "p"):
+        return replace(state, quitting=True, print_replay=key == "p")
     return state
 
 
 def replay(state):
-    return ["python3", "starter/guru.py", "--config",
-            f"starter/config/{PROFILES[state.selected]}.json"]
+    root = Path() if Path.cwd() == COURSE_ROOT else COURSE_ROOT
+    return ["python3", str(root / "starter/guru.py"), "--config",
+            str(root / f"starter/config/{PROFILES[state.selected]}.json")]
 
 
 def step(state, key):
@@ -44,7 +47,7 @@ def step(state, key):
 
 
 def render(state):
-    lines = ["Guru | Starter workflows", "j/k  select    r/Enter  run    q  quit", ""]
+    lines = ["Guru | Starter workflows", "j/k  select    r/Enter  run    p  print replay    q  quit", ""]
     for i, profile in enumerate(PROFILES):
         lines.append(("> " if i == state.selected else "  ") + profile)
     lines.extend(["", "Replay in batch:", shlex.join(replay(state))])
@@ -66,6 +69,7 @@ def screen(window):
         window.refresh()
         key = window.getkey()
         state = step(state, {"KEY_DOWN": "j", "KEY_UP": "k", "KEY_ENTER": "\n"}.get(key, key))
+    return state
 
 
 def main():
@@ -88,7 +92,9 @@ def main():
     except ImportError:
         parser.error("This Python build lacks curses. Try macOS/Linux or use the batch interface.")
     try:
-        curses.wrapper(screen)
+        state = curses.wrapper(screen)
+        if state.print_replay:
+            print(shlex.join(replay(state)))
     except curses.error as err:
         parser.error(f"Could not open the terminal ({err}). Check TERM or use batch.")
 

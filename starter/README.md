@@ -19,8 +19,10 @@ git clone https://github.com/timm/moot.git "$HOME/gh/moot"
 cd "$HOME/gh/guru27s"
 ```
 
-If a checkout already exists, use it. Run all commands below from the course
-root.
+If a checkout already exists, use it. The commands below assume the course
+root. You can also launch the TUI from another directory with
+`python3 "$HOME/gh/guru27s/starter/tui.py"`. It finds the bundled profiles
+and displays a batch command you can run from there.
 
 ```sh
 python3 starter/guru.py --help
@@ -37,8 +39,8 @@ easy signal. It checks the install and the batch/TUI agreement. It makes no
 claim about performance on real datasets.
 
 In the screen, use **j/k** or the arrow keys to choose a workflow,
-**Enter/r** to run, and **q** to quit. Copy the displayed batch command and
-replay it. To exercise the TUI adapter without a terminal, run
+**Enter/r** to run, and **q** to quit. Press **p** to leave the TUI and print
+the full batch command for copying, even on a narrow terminal. To exercise the TUI adapter without a terminal, run
 `python3 starter/tui.py --keys rq`. The JSON contains both the result and
 the replay arguments. The first prac's Lua reference is runnable with
 `lua starter/shuffle.lua 42 10` or with `luajit` in place of `lua`.
@@ -52,8 +54,9 @@ MOOTOPT="$HOME/gh/moot/optimize" ARMS=knn,b1,b30,rand \
 
 For the course batch tool, copy one of the JSON files, change `dataset` to
 a MOOT path such as `~/gh/moot/classify/diabetes.csv`, and pass your copy to
-`--config`. The path is resolved from the working directory after expanding
-`~`. The course fixtures in [data/](data) are synthetic. For MOOT experiments,
+`--config`. Bundled `starter/data/` paths resolve from the course checkout.
+Other relative dataset paths resolve from the working directory, and
+`~` expands to your home directory. The course fixtures in [data/](data) are synthetic. For MOOT experiments,
 record the dataset path and the MOOT commit along with the run settings.
 
 ## What is supplied
