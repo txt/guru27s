@@ -45,3 +45,24 @@ __pycache__/
 
 # Optional Textual virtual environment
 .venv/
+
+# Python
+*.py[co]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# nvim / vim litter
+*.sw?
+*~
+.netrwhist
+Session.vim
+
+# micro litter
+*.micro-backup
+
+# macOS
+.DS_Store

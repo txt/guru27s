@@ -1,3 +1,27 @@
+| word | idea | spells |
+|------|------|--------|
+| **agents** | if an agent cannot use your software, it is not finished | API: the only door an agent can open<br>CLI: the dialect agents already speak |
+| **attention** | don't do more; do more of what matters | KISS: keep it simple, stupid<br>80/20: most of the value lives in a fraction of the work |
+| **abstraction** | separate the computing from the calling; swap a part -- a function, a scorer, a whole container -- and measure the cost | DRY: don't repeat yourself<br>DI: dependency injection -- pass the part in, don't hardwire it (here: a function; at scale: a container) |
+| **audiences** | novices, experts, agents: one tool, three users | gulf of execution: can they tell it what they want? (Norman)<br>gulf of evaluation: can they tell what it did? |
+| **affordances** | show what's offered: discoverable commands, options, checkable results | POLA: principle of least astonishment<br>SSOT: single source of truth |
+| **assurance** | ironies of automation: someone must still know the details | GIGO: garbage in, garbage out<br>TDD: test-driven development |
+| **ablation** | throw away what you don't need -- then measure what it cost | YAGNI: you aren't gonna need it<br>MVP: minimum viable product |
+| **acronyms** | the spells cast by gurus | for examples, see above |
+
+The project's TUI is where these words meet the screen: affordances
+drawn for human audiences, over the same engine the agents call.
+
+
+ Terminal User Interfaces (Software & Developer Tools)
+
+In the tech world, TUIs—text-based interfaces that run directly inside a command-line terminal—have seen a massive renaissance among developers.
+• Speed and Low Overhead. Unlike bloated Electron apps or heavy web dashboards, TUIs start instantaneously, consume minimal RAM, and can be navigated entirely via keyboard shortcuts without touching a mouse.
+• Modern Tooling Frameworks. The rise of modern libraries—such as Ratatui (Rust), Textual (Python), and Bubble Tea (Go)—has made it vastly easier to build rich, responsive terminal apps complete with mouse support, smooth layouts, and vibrant colors.
+• AI and Cloud Workflows. As developers spend more time working over SSH on remote servers, managing containers (e.g., k9s, lazydocker), or interacting with terminal-based AI coding agents, TUIs provide a seamless way to visualize data without leaving the command line.
+
+
+
 # Hello, guru: software for agents
 
 [Home](../../README.md) · [Setup](../../starter/README.md) · [Project](project.md)
