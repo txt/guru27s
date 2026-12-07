@@ -16,8 +16,9 @@ msg ?= saving
 push: ## git add this dir, commit (msg="..."), push
 	git add . && { git commit -m "$(msg)" || true; } && git push
 
-Cfg := $(Tmp)/bashrc $(Tmp)/nvim.lua $(Tmp)/cheat \
+Cfg := $(Tmp)/bashrc $(Tmp)/nvim.lua $(Tmp)/cheat $(Tmp)/cheat.txt \
        $(Tmp)/micro/settings.json $(Tmp)/micro/bindings.json
+E   := $(shell printf '\033')
 
 install: $(Cfg) ## extract all the config files (bash, nvim, micro)
 	echo "configs in $(Tmp); try: make sh"
@@ -35,7 +36,13 @@ mark  = gawk -v RS= 'index($$0,"$(H)<$(1)>")==1' $(Here)/Makefile | tail -n +2 \
 
 $(Tmp)/bashrc:   $(Here)/Makefile | $(Tmp) ; $(call mark,bashrc)        > $@
 $(Tmp)/nvim.lua: $(Here)/Makefile | $(Tmp) ; $(call mark,nvim.lua)      > $@
-$(Tmp)/cheat:    $(Here)/Makefile | $(Tmp) ; $(call mark,cheat)         > $@
+# one cheat block, two renderings: ANSI for the shell, plain for vi
+$(Tmp)/cheat: $(Here)/Makefile | $(Tmp)
+	$(call mark,cheat) | sed -e 's/{t}/$(E)[1;36m/g' \
+	  -e 's/{k}/$(E)[1;33m/g' -e 's/{d}/$(E)[2m/g' \
+	  -e 's/{x}/$(E)[0m/g' > $@
+$(Tmp)/cheat.txt: $(Here)/Makefile | $(Tmp)
+	$(call mark,cheat) | sed 's/{[tkdx]}//g' > $@
 $(Tmp)/micro/settings.json: $(Here)/Makefile | $(Tmp)
 	$(call mark,micro-settings.json) > $@
 $(Tmp)/micro/bindings.json: $(Here)/Makefile | $(Tmp)
@@ -101,9 +108,14 @@ $(Tmp)/micro/bindings.json: $(Here)/Makefile | $(Tmp)
 # vim.keymap.set("n", "<C-Down>",  "<C-w>j")
 # -- alt-h: the menu (also shown at startup); q closes it
 # local function menu()
-#   vim.cmd("botright split {Tmp}/cheat")
-#   vim.cmd("resize 10")
+#   vim.cmd("botright split {Tmp}/cheat.txt")
+#   vim.cmd("resize 11")
 #   vim.bo.readonly, vim.bo.modifiable = true, false
+#   vim.wo.number, vim.wo.colorcolumn = false, ""
+#   vim.fn.matchadd("Title",     [[guru27s]])
+#   vim.fn.matchadd("Statement", [[\v(alt|ctrl)-\S+|^ +[|-] ]])
+#   vim.fn.matchadd("Function",  [[\v<(vi|mi|help|install|sh|push)>]])
+#   vim.fn.matchadd("Comment",   [[\v\(.{-}\)|─+]])
 #   vim.keymap.set("n", "q", ":close<CR>", {buffer = true})
 # end
 # vim.keymap.set("n", "<A-h>", menu)
@@ -130,10 +142,16 @@ $(Tmp)/micro/bindings.json: $(Here)/Makefile | $(Tmp)
 # }
 
 #<cheat>
-# ── guru27s ─────────────────────────────────────────────────────
-#  editors   vi FILE   nvim, our config      mi FILE   micro
-#  menu      alt-h     this menu (nvim: also at startup; q closes)
-#  splits    nvim:  |  beside    -  below    ctrl-arrows  move
-#            micro: alt-|  beside   alt--  below   ctrl-arrows
-#  make      help  install  sh  push        (also plain commands)
-# ────────────────────────────────────────────────────────────────
+# {t}guru27s{x} {d}──────────────────────────────────────────────{x}
+#
+#  {d}edit{x}    {k}vi{x} FILE      nvim, our setup
+#          {k}mi{x} FILE      micro, the friendly one
+#
+#  {d}menu{x}    {k}alt-h{x}        this menu {d}(q closes it){x}
+#
+#  {d}split{x}   {k}|{x} beside   {k}-{x} below        {d}(nvim){x}
+#          {k}alt-|{x}        {k}alt--{x}        {d}(micro){x}
+#          {k}ctrl-arrows{x} move between splits
+#
+#  {d}make{x}    {k}help{x}  {k}install{x}  {k}sh{x}  {k}push{x}   {d}(work as plain commands too){x}
+# {d}────────────────────────────────────────────────────{x}
