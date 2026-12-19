@@ -10,5 +10,7 @@
          {k}alt-|{x}        {k}alt--{x}        {d}(micro){x}
          {k}ctrl-arrows{x} move between splits
 
+ {d}files{x}   {k}:Lex{x}         file tree beside {d}(nvim; :q closes it){x}
+
  {d}make{x}    {k}help{x}  {k}install{x}  {k}sh{x}  {k}push{x}   {d}(work as plain commands too){x}
 {d}────────────────────────────────────────────────────{x}
