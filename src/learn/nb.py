@@ -80,6 +80,14 @@ def discretize(t):
   d.raw, d.bins = t, bins
   return d
 
+def cond(name, lo, bs):
+  "A range as text: a bin runs from its border up to (not incl.) the next."
+  if not bs: return f"{name}={lo}"
+  hi = bs[bs.index(lo) + 1] if lo != bs[-1] else None
+  if hi is None: return f"{name}>={lo:.4g}"
+  if lo == bs[0]: return f"{name}<{hi:.4g}"
+  return f"{lo:.4g}<={name}<{hi:.4g}"
+
 # -- cells : what a row knows ---------------------------------------------
 def _partial(tbl, d):
   "A full row from {name: value}; every other cell is '?'."
@@ -115,6 +123,8 @@ def classify(klasses, row):
   n, nh = sum(len(t.rows) for t in klasses.values()), len(klasses)
   return max(klasses, key=lambda kl: likes(klasses[kl], row, n, nh))
 
+def others(klasses, kl): return [t for k, t in klasses.items() if k != kl]
+
 # -- why : which cells voted for the winner -------------------------------
 def why(klasses, row, a=None, b=None):
   "Each known cell's vote: + for class a, - for b (default: the top two)."
@@ -130,30 +140,11 @@ def why(klasses, row, a=None, b=None):
                   for at, _, v in cells(ta, row)), reverse=True)
   return a, b, votes
 
-# -- card : a scorecard; naive bayes as points to add up ------------------
-# After Mozina et al. 2004 (nomograms): the log odds of a class = its base
-# + the points of each cell. Kept to the `top` most powerful columns.
-def power(t, rest, at, lo):
-  "cover * gain^2: gain = precision's rise over the base rate (0..1)."
-  nb, nr = len(t.rows), sum(len(u.rows) for u in rest)
-  b = t.cols.all[at].get(lo, 0)
-  r = sum(u.cols.all[at].get(lo, 0) for u in rest)
-  base = nb / (nb + nr)
-  if not b or base == 1: return 0
-  gain = max(0, (b / (b + r) - base) / (1 - base))
-  return b / nb * gain ** 2
-
-def others(klasses, kl): return [t for k, t in klasses.items() if k != kl]
-
-def tops(tbl, klasses):
-  "The `top` columns whose best range (for any class) has most power."
-  s = {}
-  for kl, t in klasses.items():
-    for at in tbl.cols.x:
-      for lo in t.cols.all[at]:
-        s[at] = max(s.get(at, 0), power(t, others(klasses, kl), at, lo))
-  return sorted(tbl.cols.x, key=lambda at: -s.get(at, 0))[:the.top]
-
+# -- card : naive bayes as a scorecard of points to add up ----------------
+# All of, and only, Mozina et al. 2004 (nomograms): each range of each
+# column gets points (a log odds ratio). The log odds of a class = its
+# base + the points of the row's cells. One column at a time: no
+# column choice, no combinations of ranges (those come after).
 def points(t, rest, at, lo):
   "Log odds ratio: how much this range favours t's class over the rest."
   nb, nr = len(t.rows), sum(len(u.rows) for u in rest)
@@ -163,9 +154,9 @@ def points(t, rest, at, lo):
        + the.m * (1 - prior)) / (nr + the.m)
   return math.log(b / (r + 1e-32))
 
-def card(tbl, rows):
-  "The scorecard: top columns; per class, a base and each range's points."
-  klasses = nb(tbl, rows); ats = tops(tbl, klasses); n = len(rows)
+def card(klasses, ats):
+  "The scorecard for columns ats: per class, a base + each range's points."
+  n = sum(len(t.rows) for t in klasses.values())
   out = o(klasses=klasses, ats=ats, base={}, pts={})
   for kl, t in klasses.items():
     rest = others(klasses, kl)
@@ -184,6 +175,44 @@ def carded(card, row):
   "The class the scorecard scores highest."
   s = scores(card, row); return max(s, key=s.get)
 
+def show(tbl, card, bins, w=8):
+  "Per class, two lines per column: its ranges, then each range's points."
+  kls = list(card.klasses)[:1 if len(card.klasses) == 2 else None]
+  nw = max(len(tbl.cols.names[at]) for at in card.ats) + 1
+  for kl in kls:
+    print(f"\n{kl}: base {card.base[kl]:+.1f}  (P = 1/(1+e^-sum))")
+    for at in card.ats:
+      los = bins[at] or sorted(tbl.cols.all[at], key=str)   # or symbols
+      fmt = ".4g" if bins[at] else ""
+      print(f"{tbl.cols.names[at]:{nw}}" +
+            "".join(f"{lo:>{w}{fmt}}" for lo in los))
+      print(" " * nw + "".join(f"{card.pts[kl].get((at, lo), 0):>+{w}.1f}"
+                               for lo in los))
+
+# -- top : (our extension) which columns go on the card -------------------
+# Not in the paper. Rank a column by its best range: cover * gain^2.
+def power(t, rest, at, lo):
+  "cover * gain^2: gain = precision's rise over the base rate (0..1)."
+  nb, nr = len(t.rows), sum(len(u.rows) for u in rest)
+  b = t.cols.all[at].get(lo, 0)
+  r = sum(u.cols.all[at].get(lo, 0) for u in rest)
+  base = nb / (nb + nr)
+  if not b or base == 1: return 0
+  gain = max(0, (b / (b + r) - base) / (1 - base))
+  return b / nb * gain ** 2
+
+def tops(tbl, klasses):
+  "The `top` columns whose best range (for any class) has most power."
+  s = {}
+  for kl, t in klasses.items():
+    for at in tbl.cols.x:
+      for lo in t.cols.all[at]:
+        s[at] = max(s.get(at, 0), power(t, others(klasses, kl), at, lo))
+  return sorted(tbl.cols.x, key=lambda at: -s.get(at, 0))[:the.top]
+
+# -- audit : (our extension) check conjunctions of ranges -----------------
+# Not in the paper. Points assume columns are independent, so compare
+# the card's sum with the counted rows for pairs and triples of ranges.
 def audit(tbl, card, rows):
   "Where adding points misleads: the card says one P, the rows another."
   out, y, enough = [], tbl.cols.klass, len(rows) ** .5
@@ -202,28 +231,6 @@ def audit(tbl, card, rows):
         if abs(says - data) >= the.gap:
           out += [o(kl=kl, ranges=rs, says=says, data=data, n=len(hit))]
   return sorted(out, key=lambda c: -abs(c.says - c.data))
-
-def cond(name, lo, bs):
-  "A range as text: a bin runs from its border up to (not incl.) the next."
-  if not bs: return f"{name}={lo}"
-  hi = bs[bs.index(lo) + 1] if lo != bs[-1] else None
-  if hi is None: return f"{name}>={lo:.4g}"
-  if lo == bs[0]: return f"{name}<{hi:.4g}"
-  return f"{lo:.4g}<={name}<{hi:.4g}"
-
-def show(tbl, card, bins, w=8):
-  "Per class, two lines per column: its ranges, then each range's points."
-  kls = list(card.klasses)[:1 if len(card.klasses) == 2 else None]
-  nw = max(len(tbl.cols.names[at]) for at in card.ats) + 1
-  for kl in kls:
-    print(f"\n{kl}: base {card.base[kl]:+.1f}  (P = 1/(1+e^-sum))")
-    for at in card.ats:
-      los = bins[at] or sorted(tbl.cols.all[at], key=str)   # or symbols
-      fmt = ".4g" if bins[at] else ""
-      print(f"{tbl.cols.names[at]:{nw}}" +
-            "".join(f"{lo:>{w}{fmt}}" for lo in los))
-      print(" " * nw + "".join(f"{card.pts[kl].get((at, lo), 0):>+{w}.1f}"
-                               for lo in los))
 
 # -- eval : train:test splits, cross-validation ---------------------------
 def trainTest(rows, test=None):
@@ -263,7 +270,7 @@ def eg_xval():
   accs, cards, bases = [], [], []
   pct = lambda f, rows: 100 * sum(f(r) == r[y] for r in rows) / len(rows)
   for train, test in xval(t.rows):
-    kl = nb(t, train); c = card(t, train)
+    kl = nb(t, train); c = card(kl, tops(t, kl))
     most = Counter(r[y] for r in train).most_common(1)[0][0]
     accs += [pct(lambda r: classify(kl, r), test)]
     cards += [pct(lambda r: carded(c, r), test)]
@@ -276,7 +283,8 @@ def eg_xval():
 
 def eg_card():
   "the scorecard, then caveats: where its sums and the rows disagree"
-  t = data(); c = card(t, t.rows); show(t.raw, c, t.bins)
+  t = data(); kl = nb(t, t.rows)
+  c = card(kl, tops(t, kl)); show(t.raw, c, t.bins)
   say = lambda at, lo: cond(t.raw.cols.names[at], lo, t.bins[at])
   bad = audit(t, c, t.rows)
   print(f"\ncaveats: {len(bad)} (card v rows differ by >= {the.gap})")
