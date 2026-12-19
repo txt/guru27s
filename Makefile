@@ -141,7 +141,7 @@ vim.keymap.set("n", "<C-Left>",  "<C-w>h")
 vim.keymap.set("n", "<C-Right>", "<C-w>l")
 vim.keymap.set("n", "<C-Up>",    "<C-w>k")
 vim.keymap.set("n", "<C-Down>",  "<C-w>j")
--- alt-h: the menu (also shown at startup); q closes it
+-- alt-h: the menu; q closes it
 local function menu()
   local lines = {}
   for _, l in ipairs(vim.fn.readfile(Here .. "/etc/cheat")) do
@@ -158,7 +158,6 @@ local function menu()
   vim.keymap.set("n", "q", ":close<CR>", {buffer = true})
 end
 vim.keymap.set("n", "<A-h>", menu)
-vim.api.nvim_create_autocmd("VimEnter", {callback = menu})
 endef
 
 define micro-settings.json

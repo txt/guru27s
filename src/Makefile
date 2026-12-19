@@ -18,10 +18,13 @@ help: ## show this help
 	awk -F':.*## ' '/^[a-z~$$]/ && NF == 2 { printf \
 	   "  $(Y)%-16s$(X) %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-msg ?= saving
-
-push: ## git add this dir, commit (msg="..."), push
-	git add . && { git commit -m "$(msg)" || true; } && git push
+push: ## add, commit (msg="..." or else make diff's), push
+	git add .
+	m="$(msg)"; m="$${m:-$$($(MAKE) -s diff)}"; \
+	read -p "msg [$$m]: " r; m="$${r:-$$m}"; \
+	git commit -m "$$m" || true
+	git push
+	git status
 
 diff: ## stage this dir; one-line commit message for it (claude)
 	git add .
