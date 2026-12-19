@@ -42,7 +42,7 @@ local function menu()
   vim.wo.number, vim.wo.colorcolumn = false, ""
   vim.fn.matchadd("Title",     [[guru27s]])
   vim.fn.matchadd("Statement", [[\v(alt|ctrl)-\S+|^ +[|-] ]])
-  vim.fn.matchadd("Function",  [[\v<(vi|mi|help|install|sh|push)>]])
+  vim.fn.matchadd("Function",  [[\v<(vi|mi|em|help|install|sh|push)>]])
   vim.fn.matchadd("Comment",   [[\v\(.{-}\)|─+]])
   vim.keymap.set("n", "q", ":close<CR>", {buffer = true})
 end

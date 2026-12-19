@@ -11,6 +11,8 @@ export HISTCONTROL=ignoredups
 export EDITOR="nvim --clean -u $Here/etc/nvim.lua"
 alias vi='$EDITOR'
 alias mi='micro -config-dir $Cache/micro'
+alias em='emacs -nw -Q -l $Here/etc/emacs.el'   # emacs, the simple one
+stty -ixon 2>/dev/null                  # frees C-s, C-q for the editors
 # colour ls: GNU (linux, wsl) or BSD (mac)
 ls --color=auto -d . >/dev/null 2>&1 && alias ls="ls --color=auto" || alias ls="ls -G"
 alias gs="git status -sb"

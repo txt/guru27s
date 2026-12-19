@@ -2,6 +2,7 @@
 
  {d}edit{x}    {k}vi{x} FILE      nvim, our setup
          {k}mi{x} FILE      micro, the friendly one
+         {k}em{x} FILE      emacs, the simple one {d}(C-s save, C-q quit){x}
 
  {d}menu{x}    {k}alt-h{x}        this menu {d}(q closes it){x}
 

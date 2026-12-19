@@ -8,10 +8,27 @@ SHELL := bash
 
 Here := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 export Cache ?= $(Here)/.cache#  state only: history, undo, swap
+export BASH_SILENCE_DEPRECATION_WARNING=1#  macOS: no "use zsh" nag
 Etc  := $(Here)/etc
 
+E := $(shell printf '\033')#   colours: $R red ... $X back to normal
+R := $(E)[31m
+G := $(E)[32m
+Y := $(E)[33m
+B := $(E)[34m 
+C := $(E)[36m
+D := $(E)[2m
+X := $(E)[0m
+
+##
+## guru27s: Software Gurus, Spring 2027
+## usage: make [option]
+##
+
 help: ## show this help
-	grep -hE '^[a-z.%/-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
+	printf "$R"; sed -n 's/^##//p' $(MAKEFILE_LIST); printf "$X"
+	awk -F':.*## ' '/^[a-z]/ && NF == 2 { printf \
+	   "  $(Y)%-10s$(X) %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 msg ?= saving
 
@@ -19,7 +36,7 @@ push: ## git add this dir, commit (msg="..."), push
 	git add . && { git commit -m "$(msg)" || true; } && git push
 
 Etcs := $(addprefix $(Etc)/,bashrc nvim.lua cheat micro-settings.json \
-       micro-bindings.json)
+       micro-bindings.json emacs.el)
 
 install: $(Etcs) ## write the default configs missing from etc/
 
@@ -33,6 +50,15 @@ zap: ## delete etc/ configs (your edits too) and $(Cache)
 	read -p "Really zap? [y/N] " a; [[ $$a == y ]] || exit 1
 	read -p "Sure? Type zap to go ahead: " a; [[ $$a == zap ]] || exit 1
 	rm -rf "$(Cache)" $(Etcs); echo "zapped; make install = defaults"
+
+defaults: ## save etc/ configs as the Makefile's defaults (its define blocks)
+	for f in $(Etcs); do n=$$(basename $$f); \
+	  if grep -qE '\\$$|^(define|endef)' $$f; then \
+	    echo "skipped $$n: a line ends in \\ or starts define/endef"; continue; fi; \
+	  awk -v n="$$n" -v f="$$f" '$$0 == "define " n { print; \
+	    while ((getline l < f) > 0) print l; skip = 1; next } \
+	    skip && $$0 == "endef" { skip = 0 } !skip' $(Here)/Makefile > $(Here)/.Makefile.new \
+	  && mv $(Here)/.Makefile.new $(Here)/Makefile; done; echo "defaults saved"
 
 #-- etc/FILE = the define block FILE, written once, never overwritten --
 # $(value) keeps the block verbatim: $, #, blank lines (not a final \)
@@ -55,6 +81,8 @@ export HISTCONTROL=ignoredups
 export EDITOR="nvim --clean -u $Here/etc/nvim.lua"
 alias vi='$EDITOR'
 alias mi='micro -config-dir $Cache/micro'
+alias em='emacs -nw -Q -l $Here/etc/emacs.el'   # emacs, the simple one
+stty -ixon 2>/dev/null                  # frees C-s, C-q for the editors
 # colour ls: GNU (linux, wsl) or BSD (mac)
 ls --color=auto -d . >/dev/null 2>&1 && alias ls="ls --color=auto" || alias ls="ls -G"
 alias gs="git status -sb"
@@ -125,7 +153,7 @@ local function menu()
   vim.wo.number, vim.wo.colorcolumn = false, ""
   vim.fn.matchadd("Title",     [[guru27s]])
   vim.fn.matchadd("Statement", [[\v(alt|ctrl)-\S+|^ +[|-] ]])
-  vim.fn.matchadd("Function",  [[\v<(vi|mi|help|install|sh|push)>]])
+  vim.fn.matchadd("Function",  [[\v<(vi|mi|em|help|install|sh|push)>]])
   vim.fn.matchadd("Comment",   [[\v\(.{-}\)|─+]])
   vim.keymap.set("n", "q", ":close<CR>", {buffer = true})
 end
@@ -155,11 +183,94 @@ define micro-bindings.json
 }
 endef
 
+define emacs.el
+;; default from guru27s/Makefile: tinker away (rm me to restore)
+;; simple emacs: the usual keys, one small menu bar, a loud status bar
+(let ((c (concat (or (getenv "Cache") "~/.cache") "/emacs/")))
+  (make-directory c t)                  ; state goes to Cache, not ~
+  (setq backup-directory-alist `(("." . ,c))
+        auto-save-file-name-transforms `((".*" ,c t))
+        auto-save-list-file-prefix c
+        custom-file (concat c "custom.el")))
+(setq inhibit-startup-screen t ring-bell-function 'ignore)
+(setq-default indent-tabs-mode nil tab-width 2)
+(when (fboundp 'tool-bar-mode) (tool-bar-mode -1))
+(menu-bar-mode 1)
+(xterm-mouse-mode 1)                    ; mouse in a terminal: click, drag, menus
+(global-set-key [mouse-4] 'scroll-down-line)
+(global-set-key [mouse-5] 'scroll-up-line)
+(cua-mode 1)                            ; C-c C-x C-v: copy, cut, paste
+(delete-selection-mode 1)               ; typing replaces the selection
+(global-display-line-numbers-mode 1)
+(column-number-mode 1)
+(show-paren-mode 1)
+(load-theme 'modus-vivendi t)
+
+;; -- keys: what every other editor does ------------------------------
+(dolist (k '(("C-s" save-buffer)        ("C-S-s" write-file)
+             ("C-o" find-file)          ("C-w" kill-current-buffer)
+             ("C-q" save-buffers-kill-terminal)
+             ("C-z" undo)               ("C-y" undo-redo)
+             ("C-a" mark-whole-buffer)  ("C-f" isearch-forward)
+             ("C-r" query-replace)      ("C-l" goto-line)
+             ("C-|" split-window-right) ("C--" split-window-below)
+             ("M-|" split-window-right) ("M--" split-window-below)
+             ("C-0" delete-window)      ("C-1" delete-other-windows)
+             ("C-<left>" windmove-left) ("C-<right>" windmove-right)
+             ("C-<up>" windmove-up)     ("C-<down>" windmove-down)))
+  (global-set-key (kbd (car k)) (cadr k)))
+(define-key isearch-mode-map (kbd "C-f") 'isearch-repeat-forward)
+
+;; -- menu bar: ours only. 3 spaces before each name: an open menu
+;;    draws ">" there, and would hide the name's first letter
+(setq menu-bar-final-items nil)
+(remove-hook 'menu-bar-update-hook 'menu-bar-update-buffers)
+(dolist (m '(file edit options buffer tools help-menu))
+  (define-key global-map (vector 'menu-bar m) nil t))
+(defmacro guru-menu (name &rest items)
+  `(easy-menu-define nil global-map nil (list ,name ,@items)))
+(guru-menu "   Help  "
+  ["Emacs tutorial" help-with-tutorial] ["What does this key do?" describe-key])
+(guru-menu "   Window  "
+  ["Split vertical" split-window-right :keys "C-|"]
+  ["Split horizontal" split-window-below :keys "C--"]
+  ["Close this split" delete-window :keys "C-0"]
+  ["Only this split" delete-other-windows :keys "C-1"])
+(guru-menu "   Edit  "
+  ["Undo" undo :keys "C-z"] ["Redo" undo-redo :keys "C-y"] "---"
+  ["Cut" cua-cut-region :keys "C-x"] ["Copy" cua-copy-region :keys "C-c"]
+  ["Paste" cua-paste :keys "C-v"] ["Select all" mark-whole-buffer :keys "C-a"] "---"
+  ["Find" isearch-forward :keys "C-f"] ["Replace" query-replace :keys "C-r"]
+  ["Go to line" goto-line :keys "C-l"])
+(guru-menu "   File  "
+  ["Open" find-file :keys "C-o"] ["Save" save-buffer :keys "C-s"]
+  ["Save as" write-file :keys "C-S-s"] "---"
+  ["Close" kill-current-buffer :keys "C-w"] ["Quit" save-buffers-kill-terminal :keys "C-q"])
+
+;; -- status bar: state | name branch ...... mode | line:col % --------
+(defface guru-ok   '((t :background "#2e7d32" :foreground "white" :weight bold)) "")
+(defface guru-bad  '((t :background "#c62828" :foreground "white" :weight bold)) "")
+(defface guru-pos  '((t :background "#1565c0" :foreground "white" :weight bold)) "")
+(defface guru-name '((t :weight bold :foreground "#ffd54f")) "")
+(defface guru-dim  '((t :inherit shadow)) "")
+(setq-default mode-line-format
+  '((:eval (cond (buffer-read-only (propertize " READ ONLY " 'face 'guru-bad))
+                 ((buffer-modified-p) (propertize " UNSAVED " 'face 'guru-bad))
+                 (t (propertize " saved " 'face 'guru-ok))))
+    " " (:eval (propertize (buffer-name) 'face 'guru-name))
+    (:eval (when vc-mode
+             (propertize (concat "  " (substring-no-properties vc-mode 1)) 'face 'guru-dim)))
+    mode-line-format-right-align
+    (:eval (propertize (format-mode-line "%m  ") 'face 'guru-dim))
+    (:eval (propertize (format-mode-line " %l:%c  %p ") 'face 'guru-pos))))
+endef
+
 define cheat
 {t}guru27s{x} {d}──────────────────────────────────────────────{x}
 
  {d}edit{x}    {k}vi{x} FILE      nvim, our setup
          {k}mi{x} FILE      micro, the friendly one
+         {k}em{x} FILE      emacs, the simple one {d}(C-s save, C-q quit){x}
 
  {d}menu{x}    {k}alt-h{x}        this menu {d}(q closes it){x}
 
