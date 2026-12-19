@@ -1,0 +1,7 @@
+{
+  "Alt-h": "ToggleHelp",
+  "Alt-|": "command:vsplit",
+  "Alt--": "command:hsplit",
+  "CtrlLeft":  "PreviousSplit",
+  "CtrlRight": "NextSplit"
+}

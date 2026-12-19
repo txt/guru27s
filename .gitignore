@@ -66,3 +66,6 @@ Session.vim
 
 # macOS
 .DS_Store
+
+# guru27s: state (history, undo, swap); etc/ configs are committed
+.cache/

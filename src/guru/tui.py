@@ -32,8 +32,8 @@ def reduce(state, key):
 
 def replay(state):
     root = Path() if Path.cwd() == COURSE_ROOT else COURSE_ROOT
-    return ["python3", str(root / "starter/guru.py"), "--config",
-            str(root / f"starter/config/{PROFILES[state.selected]}.json")]
+    return ["python3", str(root / "src/guru/guru.py"), "--config",
+            str(root / f"etc/guru/{PROFILES[state.selected]}.json")]
 
 
 def step(state, key):
@@ -86,7 +86,7 @@ def main():
                          sort_keys=True))
         return
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        parser.error("Use a real terminal, --keys for headless testing, or starter/guru.py for batch.")
+        parser.error("Use a real terminal, --keys for headless testing, or src/guru/guru.py for batch.")
     try:
         import curses
     except ImportError:

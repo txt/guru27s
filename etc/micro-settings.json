@@ -1,0 +1,9 @@
+{
+  "colorscheme": "simple",
+  "tabsize": 2,
+  "tabstospaces": true,
+  "savecursor": true,
+  "ruler": true,
+  "autosu": true,
+  "mkparents": true
+}

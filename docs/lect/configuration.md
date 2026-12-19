@@ -32,9 +32,9 @@ the bad value, and at least one permitted alternative.
 ## Replay and compare
 
 ```sh
-python3 starter/guru.py --config starter/config/classify.json --trees 30 > run.json
+python3 src/guru/guru.py --config etc/guru/classify.json --trees 30 > run.json
 python3 -c 'import json; print(json.dumps(json.load(open("run.json"))["config"]))' > replay.json
-python3 starter/guru.py --config replay.json
+python3 src/guru/guru.py --config replay.json
 ```
 
 Repeat with a seed override. Then run once with an invalid override and

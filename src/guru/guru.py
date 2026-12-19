@@ -11,8 +11,8 @@ from statistics import mean
 import active
 import balsa
 
-COURSE_ROOT = Path(__file__).resolve().parents[1]
-DEFAULTS = {"task": "classification", "dataset": "starter/data/signals.csv",
+COURSE_ROOT = Path(__file__).resolve().parents[2]
+DEFAULTS = {"task": "classification", "dataset": "etc/data/signals.csv",
             "seed": 42, "trees": 1}
 OPT_DEFAULTS = {"ranker": "knn", "acquisition": "smart", "budget": 50}
 BUILTIN_RANKERS = ("knn", "b1", "b30", "rand")
@@ -60,7 +60,7 @@ def config_from(path=None, **overrides):
 
 def read_rows(path):
     path = Path(path).expanduser()
-    if path.parts[:2] == ("starter", "data"):
+    if path.parts[:2] == ("etc", "data"):
         path = COURSE_ROOT / path
     with path.open(encoding="utf-8-sig", newline="") as stream:
         rows = [[balsa.thing(cell) for cell in row]

@@ -1,11 +1,11 @@
 # Prac 2 · One screen, one batch command
 
-[Home](../../README.md) · [TUI lecture and demos](tui.md) · [Setup](../../starter/README.md)
+[Home](../../README.md) · [TUI lecture and demos](tui.md) · [Setup](setup.md)
 
 Start with the same shared operation you can run without a screen. The
-[Textual starter](../../starter/textual_tui.py) gives you a dataset picker,
+[Textual starter](../../src/guru/textual_tui.py) gives you a dataset picker,
 configuration controls, a results table, and a replay command. The learner
-and its configuration validation live in [the batch module](../../starter/guru.py).
+and its configuration validation live in [the batch module](../../src/guru/guru.py).
 
 ## Run the example
 
@@ -14,13 +14,13 @@ environment and launch the app:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r starter/requirements-tui.txt
-.venv/bin/python starter/textual_tui.py
+.venv/bin/python -m pip install -r src/guru/requirements-tui.txt
+.venv/bin/python src/guru/textual_tui.py
 ```
 
 On native Windows, use `.venv\Scripts\python.exe` instead of
 `.venv/bin/python`. The batch CLI still works without Textual. Installing
-[MOOT](../../starter/README.md) adds datasets to the picker.
+[MOOT](setup.md) adds datasets to the picker.
 
 1. Select the **Signals** dataset and choose **Regression**. Press
    **Run workflow** or **Ctrl+R**. Find the explanation for the invalid
@@ -53,7 +53,7 @@ operation available in batch and include any new setting in the replay.
 Run the supplied headless check:
 
 ```sh
-.venv/bin/python -m unittest discover -s starter -p test_textual_tui.py
+.venv/bin/python -m unittest discover -s src/guru -p test_textual_tui.py
 ```
 
 Add one test that would fail if your change regressed. Drive the UI with

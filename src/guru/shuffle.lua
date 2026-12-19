@@ -1,5 +1,5 @@
 -- Park-Miller shuffle excerpt from balsa.lua, Tim Menzies, MIT license.
--- Run: lua starter/shuffle.lua [seed] [size]
+-- Run: lua src/guru/shuffle.lua [seed] [size]
 local floor = math.floor
 local seed = 42
 

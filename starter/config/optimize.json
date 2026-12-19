@@ -1,1 +1,0 @@
-{"task":"optimization","dataset":"starter/data/settings.csv","seed":42,"ranker":"knn","acquisition":"smart","budget":50}

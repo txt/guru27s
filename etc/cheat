@@ -1,0 +1,13 @@
+{t}guru27s{x} {d}──────────────────────────────────────────────{x}
+
+ {d}edit{x}    {k}vi{x} FILE      nvim, our setup
+         {k}mi{x} FILE      micro, the friendly one
+
+ {d}menu{x}    {k}alt-h{x}        this menu {d}(q closes it){x}
+
+ {d}split{x}   {k}|{x} beside   {k}-{x} below        {d}(nvim){x}
+         {k}alt-|{x}        {k}alt--{x}        {d}(micro){x}
+         {k}ctrl-arrows{x} move between splits
+
+ {d}make{x}    {k}help{x}  {k}install{x}  {k}sh{x}  {k}push{x}   {d}(work as plain commands too){x}
+{d}────────────────────────────────────────────────────{x}

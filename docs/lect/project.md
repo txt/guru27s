@@ -1,6 +1,6 @@
 # Project: one data-mining tool, three kinds of users
 
-[Home](../../README.md) · [Starter](../../starter/README.md) · [Exchange cards](exchanges.md) · [Grading policies](policies.md)
+[Home](../../README.md) · [Setup](setup.md) · [Exchange cards](exchanges.md) · [Grading policies](policies.md)
 
 In teams of three, take over the supplied Balsa and active-learning code
 and build a small WEKA-like tool. Use the existing classification,

@@ -599,17 +599,17 @@ would expect to be obsolete.
 
 ## Optional: See the terminal mechanics with curses
 
-From the course root, run `python3 starter/tui.py`. Use **j/k** or the
+From the course root, run `python3 src/guru/tui.py`. Use **j/k** or the
 arrow keys to select a workflow, **Enter** to run it, and **q** to quit.
 Copy the batch command from the screen and compare its result with what
 you saw. Test the same action without an interactive terminal:
 
 ```sh
-python3 starter/tui.py --keys rq
-python3 starter/guru.py --config starter/config/classify.json
+python3 src/guru/tui.py --keys rq
+python3 src/guru/guru.py --config etc/guru/classify.json
 ```
 
-Read [the adapter](../../starter/tui.py). Python's `curses.wrapper`
+Read [the adapter](../../src/guru/tui.py). Python's `curses.wrapper`
 manages terminal setup and cleanup. The loop gets a key and a terminal
 size, `reduce` changes the selection, and `render` returns text. The
 run action calls the same function as the batch CLI. The `--keys` path
@@ -620,7 +620,7 @@ current workflow and the equivalent batch command. Automate a key sequence
 and compare its result with the batch result. Try 80×24 and a narrower
 terminal, then have someone else discover the new action from the screen.
 Keep color optional. See the [Python curses guide](https://docs.python.org/3/howto/curses.html)
-and the [course setup](../../starter/README.md) for platform support.
+and the [course setup](setup.md) for platform support.
 
 ## Provenance
 

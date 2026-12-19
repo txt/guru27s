@@ -2,7 +2,7 @@
 
 # Software Gurus · Spring 2027
 
-[Hello](docs/lect/hello.md) · [Setup](starter/README.md) · [Course map](#course-map) · [Schedule](#schedule) · [Project and teams](docs/lect/project.md) · [Policies](docs/lect/policies.md)
+[Hello](docs/lect/hello.md) · [Setup](docs/lect/setup.md) · [Course map](#course-map) · [Schedule](#schedule) · [Project and teams](docs/lect/project.md) · [Policies](docs/lect/policies.md)
 
 **Agents amplify the costs of bad software architecture.**
 
@@ -70,7 +70,7 @@ in the [project brief](docs/lect/project.md#milestones-and-submissions).
 |---|---|---|---|---|
 | Jan 12 | [Hello, guru](docs/lect/hello.md) | Guided demo: follow one run from screen to shell | — | [Back to the future](docs/lect/hello.md#back-to-the-future) |
 | Jan 19 | [A tour of terminal tools](docs/lect/tui.md#watch-before-prac-2) | Guided demo: find one command and explain one result | — | [Guru walkthrough](docs/media/guru-textual-demo.mp4) |
-| Jan 26 | [Data mining with Balsa](docs/lect/data-mining.md) | [Prac 1. Port the Lua shuffle](docs/lect/data-mining.md#prac-1-port-and-compare) | — | [First-run checklist](starter/README.md) |
+| Jan 26 | [Data mining with Balsa](docs/lect/data-mining.md) | [Prac 1. Port the Lua shuffle](docs/lect/data-mining.md#prac-1-port-and-compare) | — | [First-run checklist](docs/lect/setup.md) |
 | Feb 02 | [Textual and test oracles](docs/lect/engineering.md#contracts-and-test-oracles) | [Prac 2. Extend one Textual screen](docs/lect/textual.md); Prac 3. Test one likely mistake | P1 port; P2 screen (**in class**) | [First tutor demo](docs/lect/exchanges.md#graded-demo-with-your-tutor) |
 | Feb 09 | [Evaluation and label budgets](docs/lect/data-mining.md#active-learning) | Prac 4. Compare two acquisition strategies | P3 oracles | [Metrics and splits](docs/lect/data-mining.md) |
 | Feb 16 | **Wellness Day. No class.** | — | — | — |

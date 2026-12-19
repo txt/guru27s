@@ -13,9 +13,9 @@ from textual.widgets import Button, DataTable, Footer, Header, Input, Label, Sel
 from guru import COURSE_ROOT, TASKS, config_from, run
 
 FIXTURES = [
-    ("Signals · symbolic class", "starter/data/signals.csv"),
-    ("Latency · numeric target", "starter/data/latency.csv"),
-    ("Settings · two objectives", "starter/data/settings.csv"),
+    ("Signals · symbolic class", "etc/data/signals.csv"),
+    ("Latency · numeric target", "etc/data/latency.csv"),
+    ("Settings · two objectives", "etc/data/settings.csv"),
 ]
 MOOT_DATASETS = [
     ("MOOT · Diabetes", "classify/diabetes.csv"),
@@ -31,7 +31,7 @@ def datasets(moot):
 
 def replay_args(cfg):
     root = Path() if Path.cwd() == COURSE_ROOT else COURSE_ROOT
-    argv = ["python3", str(root / "starter/guru.py"), "--task", cfg["task"],
+    argv = ["python3", str(root / "src/guru/guru.py"), "--task", cfg["task"],
             "--dataset", cfg["dataset"], "--seed", str(cfg["seed"])]
     if "trees" in cfg:
         argv += ["--trees", str(cfg["trees"])]
