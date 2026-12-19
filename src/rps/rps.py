@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 # rps.py : rock, paper, scissors. The model (rules, strategy files,
 # matches, stats) plus the ascii art, and a command line for all of it.
-#   python3 rps.py play   [-e ENEMY] [-s SEED]        you vs a strategy
-#   python3 rps.py match  A B [-n N] [-s SEED] [-v] [--hands] [--json]
-#   python3 rps.py league [-n N] [-s SEED] [--json]   everyone vs everyone
-#   python3 rps.py list                               strategies, notes
-#   python3 rps.py tui    [A B] [-s SEED]             the screen (rpsui.py)
-#   python3 rps.py edit   NAME                        a strategy, in $EDITOR
-# SEED may be "random": a fresh seed, printed so the run can be replayed.
+#   python3 rps.py -b human -play              you vs a strategy
+#   python3 rps.py -a wsls -b rock -match      two strategies, then stats
+#   python3 rps.py -games 200 -league          everyone vs everyone
+#   python3 rps.py -list                       strategies, notes
+#   python3 rps.py -a human -b wsls -tui       the screen (rpsui.py)
+#   python3 rps.py -name mine -edit            a strategy, in $EDITOR
+#   python3 rps.py -h                          every command and setting
+# Settings (-a, -games ...) go before the commands that use them; a
+# boolean (-each) flips. -seed may be "random": a fresh seed, printed.
 # Design rule: anything the TUI (rpsui.py) can show or do, this command
 # line can do in batch. So the TUI only draws what the model computes.
-import argparse, glob, importlib.util, json, os, random, shlex, subprocess, sys, time
+import glob, importlib.util, json, os, random, shlex, subprocess, sys, time
+from types import SimpleNamespace as o
+from cli import cli
 from collections import Counter
 
 DIR   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strategies")
@@ -206,7 +210,7 @@ def match(a, b, n, seed, each=False, hands=False, as_json=False):
   st = ar.stats()
   print(json.dumps(st, indent=1) if as_json else report(st))
 
-TEMPLATE = '''"""One line: what this strategy does (shown in the TUI and rps.py list)."""
+TEMPLATE = '''"""One line: what this strategy does (shown in the TUI and rps.py -list)."""
 def play(me, them):
   # me, them: lists of moves so far, oldest first
   return "rock"            # or "paper" / "scissors"
@@ -219,99 +223,57 @@ def edit(name):
   ed = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "vi"
   subprocess.call(shlex.split(ed) + [path])
 
-def seed_arg(s):
-  "An int, or 'random' for a fresh one."
-  if s == "random":
-    n = random.SystemRandom().randrange(10**6)
-    print(f"seed {n}", file=sys.stderr)
-    return n
-  return int(s)
+# -- command line: see cli.py -----------------------------------------------
+the = o(a="human", b="rand", games=1000, seed=1, each=False, hands=False,
+        json=False, name="mine")
 
-HELP = """examples:
-  rps.py play -e human              you vs a strategy (r/p/s, q quits)
-  rps.py match anti_wsls human      1000 games, then the stats
-  rps.py match human rock -n 20 -v  one line per game
-  rps.py league -s random           everyone vs everyone, fresh seed
-  rps.py tui human anti_wsls        the full-screen arena
-  rps.py edit mine                  write a new strategy
+def seed():
+  "the.seed, or for 'random' a fresh one, printed so the run can be replayed."
+  if the.seed != "random": return the.seed
+  n = random.SystemRandom().randrange(10**6)
+  print(f"seed {n}", file=sys.stderr)
+  return n
 
-strategies: each strategies/NAME.py defines play(me, them), returning
-"rock", "paper" or "scissors"; me and them are the moves so far. Its
-docstring's first line is its description. 'rps.py list' shows them.
+def known(*names):
+  "Stop, listing the strategies, unless every name is one."
+  ok = [os.path.basename(p)[:-3] for p in strategies()]
+  if bad := [x for x in names if x not in ok]:
+    sys.exit(f"unknown strategy {bad[0]!r}; choose from {', '.join(ok)}")
 
-SEED: an int, or 'random' (printed, so the run can be replayed). The same
-seed and strategies give the same match here and in the TUI.
+def eg_play():
+  "you vs strategy b: type r, p or s (then Enter); q quits"
+  known(the.b); random.seed(seed()); play(the.b)
 
-rule: anything the TUI shows or does, this command line can do too."""
+def eg_match():
+  "a vs b, for `games` games; prints the stats (-each, -hands, -json)"
+  known(the.a, the.b)
+  match(the.a, the.b, the.games, seed(), the.each, the.hands, the.json)
 
-TUI_KEYS = """keys:
-  left/right, h/l, tab   pick a hand       up/down, k/j   change its strategy
-  space   run / pause    n   one game      +/-   speed    r   reset
-  s   set seed           S   random seed   e   edit that hand's strategy
-  q   quit               (all listed in the menu bar at the bottom)"""
+def eg_league():
+  "every strategy vs every other: net win % of row vs column (-json)"
+  n, sd = the.games, seed()
+  names, net, avg = league(n, sd)
+  if the.json: return print(json.dumps(dict(
+      net={f"{a} vs {b}": v for (a, b), v in net.items()}, average=avg), indent=1))
+  print(f"net win % of row vs column ({n} games, seed {sd})")
+  print(" " * 11 + "".join(f"{b[:8]:>9}" for b in names) + "    average")
+  for a in sorted(names, key=lambda a: -avg[a]):
+    print(f"{a[:10]:10} " + "".join(f"{net[a, b]:9.0f}" for b in names) + f"   {avg[a]:+7.1f}")
 
-def cli(argv):
-  if not argv or argv[0].startswith("-") and argv[0] not in ("-h", "--help"):
-    argv = ["play"] + argv                            # old style: rps.py -e human
-  names = [os.path.basename(p)[:-3] for p in strategies()]
-  raw = argparse.RawDescriptionHelpFormatter
-  ap = argparse.ArgumentParser(prog="rps.py", formatter_class=raw, epilog=HELP,
-                               description="rock-paper-scissors: play, simulate, compare.")
-  sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
-  cmd = lambda name, help, more="", epilog=None: sub.add_parser(
-          name, help=help, description=help + more, epilog=epilog, formatter_class=raw)
-  hand = dict(choices=names, metavar="NAME")                # rps.py list shows them
-  p = cmd("play", "you vs a strategy, interactively",
-          ". Type r, p or s (then Enter) to throw; q, ctrl-c or ctrl-d quits.")
-  p.add_argument("-e", "--enemy", default="rand", **hand, help="opponent (default rand)")
-  p.add_argument("-s", "--seed", type=seed_arg, help="int or 'random' (default: varies)")
-  m = cmd("match", "two strategies in batch; prints the stats",
-          ". The report matches the TUI's stats pane: leader, wins/losses/draws,"
-          " recent results, A's lead, moves thrown, and each strategy's"
-          " description (or BROKEN and its error).")
-  m.add_argument("a", **{**hand, "metavar": "A"}, help="left hand: a strategy name")
-  m.add_argument("b", **{**hand, "metavar": "B"}, help="right hand: a strategy name")
-  for q in (m, lg := cmd("league", "every strategy vs every other",
-                          ". Prints net win % (wins - losses) of each row vs each"
-                          " column, sorted by average.")):
-    q.add_argument("-n", "--games", type=int, default=1000, help="default 1000")
-    q.add_argument("-s", "--seed", type=seed_arg, default=1,
-                   help="int or 'random' (default 1, as in the TUI)")
-    q.add_argument("--json", action="store_true", help="machine-readable output")
-  m.add_argument("-v", "--each", action="store_true", help="one line per game")
-  m.add_argument("--hands", action="store_true", help="draw every game's hands")
-  cmd("list", "the strategies, and any that are broken")
-  t = cmd("tui", "the full-screen arena (rpsui.py)",
-          ". Give both hands or neither.", TUI_KEYS)
-  t.add_argument("a", nargs="?", **{**hand, "metavar": "A"}, help="left hand")
-  t.add_argument("b", nargs="?", **{**hand, "metavar": "B"}, help="right hand")
-  t.add_argument("-s", "--seed", type=seed_arg, default=1, help="int or 'random' (default 1)")
-  ed = cmd("edit", "open a strategy in $EDITOR (new name: from a template)",
-           ". Saved changes reload live, even in a running TUI.")
-  ed.add_argument("name", metavar="NAME", help="existing or new strategy name")
-  o = ap.parse_args(argv)
-  if o.cmd == "play":
-    random.seed(o.seed); play(o.enemy)
-  elif o.cmd == "match":
-    match(o.a, o.b, o.games, o.seed, o.each, o.hands, o.json)
-  elif o.cmd == "league":
-    names, net, avg = league(o.games, o.seed)
-    if o.json: return print(json.dumps(dict(net={f"{a} vs {b}": v for (a, b), v in net.items()},
-                                            average=avg), indent=1))
-    print(f"net win % of row vs column ({o.games} games, seed {o.seed})")
-    print(" " * 11 + "".join(f"{b[:8]:>9}" for b in names) + "    average")
-    for a in sorted(names, key=lambda a: -avg[a]):
-      print(f"{a[:10]:10} " + "".join(f"{net[a, b]:9.0f}" for b in names) + f"   {avg[a]:+7.1f}")
-  elif o.cmd == "tui":
-    if bool(o.a) != bool(o.b): ap.error("tui takes both hands, or neither")
-    import rpsui                       # only now: the model never needs curses
-    rpsui.start(o.seed, o.a, o.b)
-  elif o.cmd == "edit":
-    edit(o.name)
-  elif o.cmd == "list":
-    ar = Arena(1)
-    for bot in ar.bots.values():
-      bot.move([], [])                                  # loads it
-      print(f"{bot.name:12} {'BROKEN: ' + bot.err if bot.err else bot.doc}")
+def eg_list():
+  "the strategies, and any that are broken"
+  for bot in Arena(1).bots.values():
+    bot.move([], [])                                    # loads it
+    print(f"{bot.name:12} {'BROKEN: ' + bot.err if bot.err else bot.doc}")
 
-if __name__ == "__main__": cli(sys.argv[1:])
+def eg_tui():
+  "the full-screen arena, a vs b (keys: see rpsui.py, or its menu bar)"
+  known(the.a, the.b)
+  import rpsui                         # only now: the model never needs curses
+  rpsui.start(seed(), the.a, the.b)
+
+def eg_edit():
+  "open strategy `name` in $EDITOR (a new name starts from a template)"
+  edit(the.name)
+
+if __name__ == "__main__": cli(the, globals())

@@ -4,7 +4,7 @@
 #   left/right (h/l, tab) pick a hand   up/down (k/j) change its strategy
 #   space run/pause   n one game   +/- speed   r reset   e edit in $EDITOR   q quit
 #   s set seed   S new random seed       (all listed in the menu bar below)
-# usage: python3 rps.py tui [A B] [-s SEED]   (or rpsui.py, same arguments)
+# usage: python3 rps.py -a A -b B -tui   (or rpsui.py -a A -b B)
 import curses, locale, os, random, shlex, subprocess, time
 from rps import Arena, DIR, MOVES, W, leader_line, spark, scene as picture
 
@@ -150,7 +150,7 @@ def ask(scr, prompt):
 
 # -- main -----------------------------------------------------------------
 def start(seed=1, a=None, b=None):
-  "Run the TUI (rps.py tui calls this)."
+  "Run the TUI (rps.py -tui calls this)."
   locale.setlocale(locale.LC_ALL, "")
   try: curses.wrapper(main, seed, a, b)
   except KeyboardInterrupt: pass
@@ -194,5 +194,5 @@ def main(scr, seed, a=None, b=None):
       curses.reset_prog_mode(); scr.clear()
 
 if __name__ == "__main__":
-  import sys, rps                       # one parser: rps.py tui's
-  rps.cli(["tui"] + sys.argv[1:])
+  import sys, rps                       # same settings as rps.py
+  sys.argv.append("-tui"); rps.cli(rps.the, vars(rps))
