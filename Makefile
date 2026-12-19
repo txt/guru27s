@@ -40,17 +40,17 @@ install: $(Etcs) ## start ## write the default configs missing from etc/
 sh: $(Etcs) ## start ## bash with our prompt; vi = clean nvim, mi = clean micro
 	bash --rcfile $(Etc)/bashrc -i
 
-push: ## git ## add, commit (msg="..." or else make diff's), push
-	git add .
-	if git diff --cached --quiet; then echo "nothing to commit here"; else \
+push: ## git ## add this dir + all changed files, commit (msg="..."), push
+	git add . && git add -u :/
+	if git diff --cached --quiet; then echo "nothing to commit"; else \
 	  m="$(msg)"; m="$${m:-$$($(MAKE) -s diff)}"; \
 	  read -p "msg [$$m]: " r; m="$${r:-$$m}"; \
 	  git commit -m "$$m"; fi
 	git push
 	git status
 
-diff: ## git ## stage this dir; one-line commit message for it (claude)
-	git add .
+diff: ## git ## stage the same; one-line commit message for it (claude)
+	git add . && git add -u :/
 	git diff --cached --quiet && echo "nothing to commit" || \
 	git diff --cached | claude -p --tools "" -- \
 	  'one-line commit message, imperative, under 60 chars, no quotes'
@@ -132,7 +132,7 @@ _p() {
   local b=$(git branch --show-current 2>/dev/null) s=
   if [ -n "$b" ]; then
     [ -n "$(git status --porcelain 2>/dev/null)" ] && s="*"
-    b=" \033[33m($b$s)"
+    b=" \[\033[33m\]($b$s)"
   fi
   PS1="\[\033[36m\]$(basename "${PWD%/*}")/\W$b\[\033[0m\]> "
 }
