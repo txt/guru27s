@@ -1,54 +1,51 @@
 #!/usr/bin/env python3
-# nb.py : naive bayes, its rules, and why it decided. Rung 1 of eg2 in
+# nb.py : naive bayes, its scorecard, and why it decided. Rung 1 of eg2 in
 # ../rps/theory.md (classification -> missing knowledge -> anomalies ->
 # repair -> planning -> explanation).
 #   python3 nb.py -h                         every command and setting
-#   python3 nb.py -file ~/gits/moot/classify/diabetes.csv -acc -rules
+#   python3 nb.py -file ~/gits/moot/classify/diabetes.csv -acc -card
 # Data: a csv; row 1 names the columns. Upper case = number. A name
 # ending in "!" is the class; "+" or "-" a goal; "X" skips the column.
-import math, os, random, sys
+import math, os, random
 from bisect import bisect_right
 from collections import Counter
+from itertools import combinations
 from types import SimpleNamespace as o
 from cli import cli, coerce
 
+# -- the : settings (-key value changes one) ------------------------------
 HERE = os.path.dirname(os.path.abspath(__file__))
 the = o(file=os.path.join(HERE, "../../etc/data/signals.csv"),
-        seed=1, bins=5, k=4, m=2, test=.5, sd=.1)
+        seed=1, bins=7, m=2, test=.5,
+        top=8, beam=10, k=3, gap=.15)
 
-# -- data (from enuf.py) --------------------------------------------------
-Num = lambda: (0, 0, 0)                  # a number column: (n, mean, m2)
+# -- Num, Sym : columns summarize values (from enuf.py) -------------------
 Sym = dict                               # a symbol column: {value: count}
+Num = lambda: (0, 0, 0)                  # a number column: (n, mean, m2)
+
+def Col(s): return (Num if s[0].isupper() else Sym)()
 
 def welford(num, v):
   n, mu, m2 = num
   n += 1; d = v - mu; mu += d / n
   return n, mu, m2 + d * (v - mu)
 
-def pdf(num, v, lo=0):
-  "How likely is v, given this Num's mean and sd (at least lo)?"
-  sd = max(div(num), lo) + 1e-32
-  z = (v - mid(num)) / sd
-  return math.exp(-z * z / 2) / (sd * (2 * math.pi) ** .5)
-
 def add(i, v):
   if v == "?": return i
   match i:
     case dict()      : i[v] = i.get(v, 0) + 1
     case (n, mu, m2) : return welford(i, v)
-    case o(rows=_)   :
+    case o(rows=_)   : # needed for Tbl, defined below
       i.rows += [v]
       i.cols.all = [add(c, x) for c, x in zip(i.cols.all, v)]
   return i
 
-def mid(i): return i[1] if type(i) is tuple else max(i, key=i.get)
-def div(i): return 0 if i[0] < 2 else (i[2] / (i[0] - 1)) ** .5
-
+# -- Tbl : tables store rows, summarized into cols ------------------------
 def Tbl(src):
   src = iter(src); names = next(src)
   i = o(rows=[], cols=o(names=names, all=[], x=[], y={}, klass=None))
   for at, s in enumerate(names):
-    i.cols.all += [Num() if s[0].isupper() else Sym()]
+    i.cols.all += [Col(s)]
     if s[-1] not in "+-!X": i.cols.x += [at]
     if s[-1] in "+-": i.cols.y[at] = s[-1] != "-"
     if s[-1] == "!": i.cols.klass = at
@@ -60,19 +57,31 @@ def csv(f):
     for line in fp:
       if line := line.strip(): yield [coerce(x) for x in line.split(",")]
 
-def clone(tbl, rows=[]): return Tbl([tbl.cols.names] + rows)
+def clone(tbl): return Tbl([tbl.cols.names])
 
+# -- bins : ranges of each column -----------------------------------------
 def borders(col, xs, n):
   "Up to n bin edges for a number column; none for symbols."
-  xs = [] if type(col) is dict else sorted(x for x in xs if x != "?")
+  xs = [] if type(col) is Sym else sorted(x for x in xs if x != "?")
   return list(dict.fromkeys(xs[j * len(xs) // n] for j in range(n) if xs))
 
 def bin(bs, x):
   "The border that starts x's bin (symbols are their own bin)."
   return x if (x == "?" or not bs) else bs[max(0, bisect_right(bs, x) - 1)]
 
-# -- cells: what a row knows ----------------------------------------------
-def partial(tbl, d):
+def discretize(t):
+  "A copy of t, each x cell swapped for its bin: so every x is a Sym."
+  bins = {at: borders(t.cols.all[at], [r[at] for r in t.rows], the.bins)
+          for at in t.cols.x}
+  names = [s[0].lower() + s[1:] if at in bins else s
+           for at, s in enumerate(t.cols.names)]
+  d = Tbl([names] + [[bin(bins.get(at), v) for at, v in enumerate(r)]
+                     for r in t.rows])
+  d.raw, d.bins = t, bins
+  return d
+
+# -- cells : what a row knows ---------------------------------------------
+def _partial(tbl, d):
   "A full row from {name: value}; every other cell is '?'."
   row = ["?"] * len(tbl.cols.names)
   for name, v in d.items(): row[tbl.cols.names.index(name)] = v
@@ -80,30 +89,25 @@ def partial(tbl, d):
 
 def cells(tbl, row, ats=None):
   "(at, col, v) for every known value; row is a list, or a dict of names."
-  row = row if type(row) is list else partial(tbl, row)
+  row = row if type(row) is list else _partial(tbl, row)
   for at in tbl.cols.x if ats is None else ats:
     if (v := row[at]) != "?": yield at, tbl.cols.all[at], v
 
-# -- naive bayes ----------------------------------------------------------
-def like(col, v, prior, whole):
-  "One cell: how likely is v in this column? (whole: all classes' column)"
-  match col:
-    case dict():
-      return (col.get(v, 0) + the.m * prior) / (sum(col.values()) + the.m)
-    case _     : return pdf(col, v, the.sd * div(whole))
+# -- nb : naive bayes, one table per class --------------------------------
+def like(sym, v, prior):
+  "One cell: how likely is v in this column? (an m-estimate)"
+  return (sym.get(v, 0) + the.m * prior) / (sum(sym.values()) + the.m)
 
-def likes(t, row, n, nh, k=1):
+def likes(t, row, n, nh):
   "One class: log prior + the log like of every known cell."
-  prior = (len(t.rows) + k) / (n + k * nh)
-  return math.log(prior) + sum(
-    math.log(like(c, v, prior, t.whole.cols.all[at]) + 1e-32)
-    for at, c, v in cells(t, row))
+  prior = (len(t.rows) + 1) / (n + nh)
+  return math.log(prior) + sum(math.log(like(c, v, prior))
+                               for _, c, v in cells(t, row))
 
 def nb(tbl, rows):
-  "One table per class; each knows `whole`, the table of all rows."
-  whole, out = clone(tbl, rows), {}
+  "One table per class."
+  out = {}
   for r in rows: add(out.setdefault(r[tbl.cols.klass], clone(tbl)), r)
-  for t in out.values(): t.whole = whole
   return out
 
 def classify(klasses, row):
@@ -111,60 +115,93 @@ def classify(klasses, row):
   n, nh = sum(len(t.rows) for t in klasses.values()), len(klasses)
   return max(klasses, key=lambda kl: likes(klasses[kl], row, n, nh))
 
-# -- explanation ----------------------------------------------------------
-def why(klasses, row):
-  "Each known cell's vote: + for the winner, - for the runner-up."
+# -- why : which cells voted for the winner -------------------------------
+def why(klasses, row, a=None, b=None):
+  "Each known cell's vote: + for class a, - for b (default: the top two)."
   n, nh = sum(len(t.rows) for t in klasses.values()), len(klasses)
   score = lambda kl: likes(klasses[kl], row, n, nh)
-  a, b = sorted(klasses, key=score, reverse=True)[:2]
+  top = sorted(klasses, key=score, reverse=True)
+  a = next(k for k in top if k != b) if a is None else a
+  b = next(k for k in top if k != a) if b is None else b
   ta, tb = klasses[a], klasses[b]
   pa, pb = [(len(t.rows) + 1) / (n + nh) for t in (ta, tb)]
-  w = lambda t, at, v, p: like(t.cols.all[at], v, p, t.whole.cols.all[at])
-  votes = sorted(((math.log((w(ta, at, v, pa) + 1e-32) /
-                            (w(tb, at, v, pb) + 1e-32)), at, v)
+  w = lambda t, at, v, p: like(t.cols.all[at], v, p)
+  votes = sorted(((math.log(w(ta, at, v, pa) / w(tb, at, v, pb)), at, v)
                   for at, _, v in cells(ta, row)), reverse=True)
   return a, b, votes
 
-def ranges(tbl, rows, bins):
-  "Fraction of rows holding each range (at, lo)."
-  f = Counter()
-  for r in rows:
-    for at, _, v in cells(tbl, r): f[at, bin(bins[at], v)] += 1 / len(rows)
-  return f
+# -- card : a scorecard; naive bayes as points to add up ------------------
+# After Mozina et al. 2004 (nomograms): the log odds of a class = its base
+# + the points of each cell. Kept to the `top` most powerful columns.
+def power(t, rest, at, lo):
+  "cover * gain^2: gain = precision's rise over the base rate (0..1)."
+  nb, nr = len(t.rows), sum(len(u.rows) for u in rest)
+  b = t.cols.all[at].get(lo, 0)
+  r = sum(u.cols.all[at].get(lo, 0) for u in rest)
+  base = nb / (nb + nr)
+  if not b or base == 1: return 0
+  gain = max(0, (b / (b + r) - base) / (1 - base))
+  return b / nb * gain ** 2
 
-def selects(rule, row, bins):
-  "Does row fall in every range (at, lo, score) of the rule?"
-  return all(bin(bins[at], row[at]) == lo for at, lo, _ in rule)
+def others(klasses, kl): return [t for k, t in klasses.items() if k != kl]
 
-def grow(tbl, kl, todo, rows, bins, power):
-  "Add ranges, one per column, while the rule beats its precision so far."
-  rule, n = [], sum(r[tbl.cols.klass] == kl for r in rows)
-  best = n / len(rows)                       # start: the class's base rate
-  for at, lo in todo:
-    if len(rule) == the.k: break
-    if at in [a for a, _, _ in rule]: continue
-    new = rule + [(at, lo, power(at, lo))]
-    hit = [r for r in rows if selects(new, r, bins)]
-    p = sum(r[tbl.cols.klass] == kl for r in hit) / (len(hit) or 1)
-    if len(hit) >= n ** .5 and p > best: rule, best = new, p
-  return rule
-
-def xplain(tbl, klasses, bins):
-  "Per class: its rule, from the ranges common in it and rare elsewhere."
-  rows, out = [r for t in klasses.values() for r in t.rows], {}
+def tops(tbl, klasses):
+  "The `top` columns whose best range (for any class) has most power."
+  s = {}
   for kl, t in klasses.items():
-    b = ranges(tbl, t.rows, bins)
-    r = ranges(tbl, [x for x in rows if x[tbl.cols.klass] != kl], bins)
-    power = lambda at, lo: b[at, lo] ** 2 / (b[at, lo] + r[at, lo])
-    todo = sorted(b, key=lambda x: -power(*x))
-    out[kl] = grow(tbl, kl, todo, rows, bins, power)
+    for at in tbl.cols.x:
+      for lo in t.cols.all[at]:
+        s[at] = max(s.get(at, 0), power(t, others(klasses, kl), at, lo))
+  return sorted(tbl.cols.x, key=lambda at: -s.get(at, 0))[:the.top]
+
+def points(t, rest, at, lo):
+  "Log odds ratio: how much this range favours t's class over the rest."
+  nb, nr = len(t.rows), sum(len(u.rows) for u in rest)
+  prior = nb / (nb + nr)
+  b = like(t.cols.all[at], lo, prior)
+  r = (sum(u.cols.all[at].get(lo, 0) for u in rest)
+       + the.m * (1 - prior)) / (nr + the.m)
+  return math.log(b / (r + 1e-32))
+
+def card(tbl, rows):
+  "The scorecard: top columns; per class, a base and each range's points."
+  klasses = nb(tbl, rows); ats = tops(tbl, klasses); n = len(rows)
+  out = o(klasses=klasses, ats=ats, base={}, pts={})
+  for kl, t in klasses.items():
+    rest = others(klasses, kl)
+    out.base[kl] = math.log((len(t.rows) + 1) / (n - len(t.rows) + 1))
+    out.pts[kl] = {(at, lo): points(t, rest, at, lo) for at in ats
+                   for u in klasses.values() for lo in u.cols.all[at]}
   return out
 
-def ruled(rules, row, bins):
-  "The class whose rule's ranges, held by this row, score the most."
-  score = {kl: sum(s for at, lo, s in rule if bin(bins[at], row[at]) == lo)
-           for kl, rule in rules.items()}
-  return max(score, key=score.get) if any(score.values()) else None
+def scores(card, row):
+  "Each class's log odds: its base + the points of the row's cells."
+  return {kl: card.base[kl] + sum(card.pts[kl].get((at, row[at]), 0)
+                                  for at in card.ats)
+          for kl in card.klasses}
+
+def carded(card, row):
+  "The class the scorecard scores highest."
+  s = scores(card, row); return max(s, key=s.get)
+
+def audit(tbl, card, rows):
+  "Where adding points misleads: the card says one P, the rows another."
+  out, y, enough = [], tbl.cols.klass, len(rows) ** .5
+  for kl, t in card.klasses.items():
+    rest = others(card.klasses, kl)
+    good = sorted(((at, lo) for at in card.ats for lo in t.cols.all[at]),
+                  key=lambda x: -power(t, rest, *x))[:the.beam]
+    for n in range(2, the.k + 1):
+      for rs in combinations(good, n):
+        if len({at for at, _ in rs}) < n: continue      # one per column
+        hit = [r[y] == kl for r in rows
+               if all(r[at] == lo for at, lo in rs)]
+        if len(hit) < enough: continue
+        z = card.base[kl] + sum(card.pts[kl][x] for x in rs)
+        says, data = 1 / (1 + math.exp(-z)), sum(hit) / len(hit)
+        if abs(says - data) >= the.gap:
+          out += [o(kl=kl, ranges=rs, says=says, data=data, n=len(hit))]
+  return sorted(out, key=lambda c: -abs(c.says - c.data))
 
 def cond(name, lo, bs):
   "A range as text: a bin runs from its border up to (not incl.) the next."
@@ -174,36 +211,42 @@ def cond(name, lo, bs):
   if lo == bs[0]: return f"{name}<{hi:.4g}"
   return f"{lo:.4g}<={name}<{hi:.4g}"
 
-def uses(rules, at, lo):
-  "One slot per class: its letter if its rule uses this range, else '.'."
-  used = lambda rule: any((a, l) == (at, lo) for a, l, _ in rule)
-  return "".join(chr(97 + j) if used(rule) else "."
-                 for j, rule in enumerate(rules.values()))
+def show(tbl, card, bins, w=8):
+  "Per class, two lines per column: its ranges, then each range's points."
+  kls = list(card.klasses)[:1 if len(card.klasses) == 2 else None]
+  nw = max(len(tbl.cols.names[at]) for at in card.ats) + 1
+  for kl in kls:
+    print(f"\n{kl}: base {card.base[kl]:+.1f}  (P = 1/(1+e^-sum))")
+    for at in card.ats:
+      los = bins[at] or sorted(tbl.cols.all[at], key=str)   # or symbols
+      fmt = ".4g" if bins[at] else ""
+      print(f"{tbl.cols.names[at]:{nw}}" +
+            "".join(f"{lo:>{w}{fmt}}" for lo in los))
+      print(" " * nw + "".join(f"{card.pts[kl].get((at, lo), 0):>+{w}.1f}"
+                               for lo in los))
 
-def show(tbl, rules, bins, w=8):
-  "Two lines per used column: its ranges, then the classes using each."
-  for j, kl in enumerate(rules): print(f"{chr(97 + j)} = {kl}")
-  ats = sorted({at for rule in rules.values() for at, _, _ in rule})
-  nw = max(len(tbl.cols.names[at]) for at in ats) + 1 if ats else 0
-  for at in ats:
-    los = bins[at] or sorted(tbl.cols.all[at])   # numbers: bins; symbols
-    fmt = ".4g" if bins[at] else ""
-    row = "".join(f"{lo:>{w}{fmt}}" for lo in los)
-    print(f"{tbl.cols.names[at]:{nw}}" + row)
-    print(" " * nw + "".join(f"{uses(rules, at, lo):>{w}}" for lo in los))
-
-# -- commands: -x runs eg_x (see cli.py) ----------------------------------
+# -- eval : train:test splits, cross-validation ---------------------------
 def trainTest(rows, test=None):
   "Shuffled rows, split: the last `test` fraction is for testing."
   rows = rows[:]; random.shuffle(rows)
   cut = int(len(rows) * (1 - (the.test if test is None else test)))
   return rows[:cut], rows[cut:]
 
-def load():
-  random.seed(the.seed)
-  t = Tbl(csv(the.file))
-  return t, *trainTest(t.rows)
+def data():
+  "The csv as a binned table (bins over all rows, before any split)."
+  random.seed(the.seed); return discretize(Tbl(csv(the.file)))
 
+def load():
+  t = data(); return t, *trainTest(t.rows)
+
+def xval(rows, repeats=5, folds=2):
+  "5x2 cross-validation: each repeat shuffles, then each half tests."
+  for _ in range(repeats):
+    rows = rows[:]; random.shuffle(rows); n = len(rows) // folds
+    for j in range(folds):
+      yield rows[:j * n] + rows[(j + 1) * n:], rows[j * n:(j + 1) * n]
+
+# -- eg : commands: -x runs eg_x (see cli.py) -----------------------------
 def eg_acc():
   "train on some rows, test on the rest: accuracy vs the majority class"
   t, train, test = load(); kl = nb(t, train)
@@ -214,47 +257,40 @@ def eg_acc():
         f"  majority {100 * base:.0f}%"
         f"  ({len(train)} train, {len(test)} test)")
 
-def xval(rows, repeats=5, folds=2):
-  "5x2 cross-validation: each repeat shuffles, then each half tests."
-  for _ in range(repeats):
-    rows = rows[:]; random.shuffle(rows); n = len(rows) // folds
-    for j in range(folds):
-      yield rows[:j * n] + rows[(j + 1) * n:], rows[j * n:(j + 1) * n]
-
 def eg_xval():
-  "5x2 cross-validation: mean (sd) accuracy, nb vs the majority class"
-  random.seed(the.seed); t = Tbl(csv(the.file)); y = t.cols.klass
-  accs, bases = [], []
+  "5x2 cross-validation: accuracy of nb, its scorecard, the majority class"
+  t = data(); y = t.cols.klass
+  accs, cards, bases = [], [], []
+  pct = lambda f, rows: 100 * sum(f(r) == r[y] for r in rows) / len(rows)
   for train, test in xval(t.rows):
-    kl = nb(t, train)
+    kl = nb(t, train); c = card(t, train)
     most = Counter(r[y] for r in train).most_common(1)[0][0]
-    accs += [100 * sum(classify(kl, r) == r[y] for r in test) / len(test)]
-    bases += [100 * sum(r[y] == most for r in test) / len(test)]
+    accs += [pct(lambda r: classify(kl, r), test)]
+    cards += [pct(lambda r: carded(c, r), test)]
+    bases += [pct(lambda r: most, test)]
   sd = lambda xs: (sum((x - sum(xs) / len(xs)) ** 2 for x in xs)
                    / (len(xs) - 1)) ** .5
-  print(f"{os.path.basename(the.file):40} nb {sum(accs) / 10:5.1f} "
-        f"({sd(accs):4.1f})  majority {sum(bases) / 10:5.1f}")
+  print(f"{os.path.basename(the.file):30} nb {sum(accs) / 10:5.1f} "
+        f"({sd(accs):4.1f})  card {sum(cards) / 10:5.1f} "
+        f"({sd(cards):4.1f})  majority {sum(bases) / 10:5.1f}")
 
-def binsOf(t, rows):
-  return {at: borders(t.cols.all[at], [r[at] for r in rows], the.bins)
-          for at in t.cols.x}
-
-def eg_rules():
-  "each class's rule, then all rules on one map"
-  t = Tbl(csv(the.file))
-  bins = binsOf(t, t.rows)
-  rules = xplain(t, nb(t, t.rows), bins)
-  for kl, rule in rules.items():
-    print(f"{kl}: " + " and ".join(cond(t.cols.names[at], lo, bins[at])
-                                   for at, lo, _ in rule))
-  print(); show(t, rules, bins)
+def eg_card():
+  "the scorecard, then caveats: where its sums and the rows disagree"
+  t = data(); c = card(t, t.rows); show(t.raw, c, t.bins)
+  say = lambda at, lo: cond(t.raw.cols.names[at], lo, t.bins[at])
+  bad = audit(t, c, t.rows)
+  print(f"\ncaveats: {len(bad)} (card v rows differ by >= {the.gap})")
+  for x in bad[:10]:
+    print(f"  {x.kl}: says {x.says:.2f}, rows {x.data:.2f} (n={x.n})  " +
+          " and ".join(say(at, lo) for at, lo in x.ranges))
 
 def eg_why():
   "why nb called the first test row what it did"
   t, train, test = load(); kl = nb(t, train); r = test[0]
   a, b, votes = why(kl, r)
   print(f"{a} over {b} (really {r[t.cols.klass]}):")
-  for w, at, v in votes: print(f"  {w:+6.2f}  {t.cols.names[at]} = {v}")
+  for w, at, v in votes:
+    print(f"  {w:+6.2f}  {cond(t.raw.cols.names[at], v, t.bins[at])}")
 
 def eg_partial():
   "classify from only the first two x columns of the first test row"

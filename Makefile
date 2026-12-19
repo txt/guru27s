@@ -100,7 +100,7 @@ _p() {
     [ -n "$(git status --porcelain 2>/dev/null)" ] && s="*"
     b=" \033[33m($b$s)"
   fi
-  PS1="\033[36m$(basename "${PWD%/*}")/\W$b\033[0m> "
+  PS1="\[\033[36m\]$(basename "${PWD%/*}")/\W$b\[\033[0m\]> "
 }
 PROMPT_COMMAND=_p
 cd $Here
