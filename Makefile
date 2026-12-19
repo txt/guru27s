@@ -25,25 +25,52 @@ X := $(E)[0m
 ## usage: make [option]
 ##
 
-help: ## show this help
+# A rule shows in help if it reads:   name: deps ## topic ## help text
+help: ## start ## show this help
 	printf "$R"; sed -n 's/^##//p' $(MAKEFILE_LIST); printf "$X"
-	awk -F':.*## ' '/^[a-z]/ && NF == 2 { printf \
-	   "  $(Y)%-10s$(X) %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
-
-msg ?= saving
-
-push: ## git add this dir, commit (msg="..."), push
-	git add . && { git commit -m "$(msg)" || true; } && git push
+	awk -F' *## *' '/^[a-z~$$]/ && NF == 3 { sub(/:.*/, "", $$1); \
+	   if ($$2 != t) printf "$(C)%s$(X)\n", t = $$2; \
+	   printf "  $(Y)%-12s$(X) %s\n", $$1, $$3 }' $(MAKEFILE_LIST)
 
 Etcs := $(addprefix $(Etc)/,bashrc nvim.lua cheat micro-settings.json \
        micro-bindings.json emacs.el)
 
-install: $(Etcs) ## write the default configs missing from etc/
+install: $(Etcs) ## start ## write the default configs missing from etc/
 
-sh: $(Etcs) ## bash with our prompt; vi = clean nvim, mi = clean micro
+sh: $(Etcs) ## start ## bash with our prompt; vi = clean nvim, mi = clean micro
 	bash --rcfile $(Etc)/bashrc -i
 
-zap: ## delete etc/ configs (your edits too) and $(Cache)
+push: ## git ## add, commit (msg="..." or else make diff's), push
+	git add .
+	if git diff --cached --quiet; then echo "nothing to commit here"; else \
+	  m="$(msg)"; m="$${m:-$$($(MAKE) -s diff)}"; \
+	  read -p "msg [$$m]: " r; m="$${r:-$$m}"; \
+	  git commit -m "$$m"; fi
+	git push
+	git status
+
+diff: ## git ## stage this dir; one-line commit message for it (claude)
+	git add .
+	git diff --cached --quiet && echo "nothing to commit" || \
+	git diff --cached | claude -p --tools "" -- \
+	  'one-line commit message, imperative, under 60 chars, no quotes'
+
+Open := $(shell [ $$(uname) = Darwin ] && echo open || \
+          { command -v wslview || command -v xdg-open; })
+
+pdfs: $(patsubst %.py,$(HOME)/tmp/%.pdf,$(wildcard *.py)) ## print ## *.py here to ~/tmp/*.pdf
+
+~/tmp/X.pdf: ## print ## X.py to ~/tmp/X.pdf: colour, 3 columns, line numbers
+
+$(HOME)/tmp/%.pdf: %.py
+	mkdir -p $(dir $@)
+	a2ps -q -Br -M letter -l 82 --columns 3 --line-numbers=1 --borders=no \
+	  --pro=color --pretty-print=python \
+	  --header="" --left-footer="$<" --right-footer="page %s./%s#" \
+	  -o - $< | ps2pdf - $@
+	$(Open) "$@"
+
+zap: ## config ## delete etc/ configs (your edits too) and $(Cache)
 	[[ "$(Cache)" == $(Here)/* ]] || { echo "Cache=$(Cache)? not zapping"; exit 1; }
 	echo "zap deletes your etc/ configs (and all your edits to them),"
 	echo "and $(Cache) (bash history, undo, swap). No undo."
@@ -51,7 +78,7 @@ zap: ## delete etc/ configs (your edits too) and $(Cache)
 	read -p "Sure? Type zap to go ahead: " a; [[ $$a == zap ]] || exit 1
 	rm -rf "$(Cache)" $(Etcs); echo "zapped; make install = defaults"
 
-defaults: ## save etc/ configs as the Makefile's defaults (its define blocks)
+defaults: ## config ## save etc/ configs as the Makefile's defaults (its define blocks)
 	for f in $(Etcs); do n=$$(basename $$f); \
 	  if grep -qE '\\$$|^(define|endef)' $$f; then \
 	    echo "skipped $$n: a line ends in \\ or starts define/endef"; continue; fi; \
@@ -73,25 +100,32 @@ d=$(dirname "${BASH_SOURCE[0]}")              # repo root; no .git? etc/..
 export Here=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null || (cd "$d/.." && pwd))
 export Cache=${Cache:-$Here/.cache}       # state: history, undo, swap
 mkdir -p $Cache/undo $Cache/swap $Cache/backup $Cache/micro
+
 for f in settings bindings; do               # micro wants one config dir
   ln -sf $Here/etc/micro-$f.json $Cache/micro/$f.json
 done
+
 export HISTFILE=$Cache/bash_history
 export HISTCONTROL=ignoredups
 export EDITOR="nvim --clean -u $Here/etc/nvim.lua"
+
 alias vi='$EDITOR'
 alias mi='micro -config-dir $Cache/micro'
 alias em='emacs -nw -Q -l $Here/etc/emacs.el'   # emacs, the simple one
 stty -ixon 2>/dev/null                  # frees C-s, C-q for the editors
+#
 # colour ls: GNU (linux, wsl) or BSD (mac)
 ls --color=auto -d . >/dev/null 2>&1 && alias ls="ls --color=auto" || alias ls="ls -G"
 alias gs="git status -sb"
 alias gl="git log --oneline --graph -12"
 alias ..="cd .."
-# every ## make rule is a command here (not sh: shadows /bin/sh; not zap)
-for t in $(awk -F: '/^[a-z]+:.*##/ && !/^(sh|zap):/ {print $1}' $Here/Makefile); do
+#
+# every ## make rule is a command here; not sh or diff (they shadow real
+# commands), not zap, not pdfs (it works on the folder you are in)
+for t in $(awk -F: '/^[a-z]+:.*##/ && !/^(sh|zap|diff|pdfs):/ {print $1}' $Here/Makefile); do
   alias $t="make -C $Here $t"
 done
+
 shopt -s autocd 2>/dev/null              # bare dir name = cd
 # prompt: parent/dir (branch*) -- star = dirty working tree
 _p() {
@@ -102,6 +136,7 @@ _p() {
   fi
   PS1="\[\033[36m\]$(basename "${PWD%/*}")/\W$b\[\033[0m\]> "
 }
+
 PROMPT_COMMAND=_p
 cd $Here
 c=$'\e['; m="s/{t}/${c}1;36m/g;s/{k}/${c}1;33m/g;s/{d}/${c}2m/g"

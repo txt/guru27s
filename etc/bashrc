@@ -23,8 +23,9 @@ alias gs="git status -sb"
 alias gl="git log --oneline --graph -12"
 alias ..="cd .."
 #
-# every ## make rule is a command here (not sh: shadows /bin/sh; not zap)
-for t in $(awk -F: '/^[a-z]+:.*##/ && !/^(sh|zap):/ {print $1}' $Here/Makefile); do
+# every ## make rule is a command here; not sh or diff (they shadow real
+# commands), not zap, not pdfs (it works on the folder you are in)
+for t in $(awk -F: '/^[a-z]+:.*##/ && !/^(sh|zap|diff|pdfs):/ {print $1}' $Here/Makefile); do
   alias $t="make -C $Here $t"
 done
 
