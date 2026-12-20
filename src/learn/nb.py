@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3 -B
 # nb.py : naive bayes, its scorecard, and why it decided. Rung 1 of eg2 in
 # ../rps/theory.md (classification -> missing knowledge -> anomalies ->
 # repair -> planning -> explanation).
@@ -175,19 +175,33 @@ def carded(card, row):
   "The class the scorecard scores highest."
   s = scores(card, row); return max(s, key=s.get)
 
+def tint(p, top, w):
+  "A weight as text: red against, green for; bold if strong, dim if weak."
+  s = f"{round(10 * p):+{w}d}"
+  if not os.isatty(1): return s             # no colour in files, pipes
+  look = 1 if abs(p) > top / 2 else 2 if abs(p) < top / 10 else 22
+  return f"\033[{look};{31 if p < 0 else 32}m{s}\033[0m"
+
 def show(tbl, card, bins, w=8):
-  "Per class, two lines per column: its ranges, then each range's points."
-  kls = list(card.klasses)[:1 if len(card.klasses) == 2 else None]
+  "Per class, two lines per column: its ranges, then their points."
+  kls = card.klasses; size = lambda kl: len(kls[kl].rows)
+  if len(kls) == 2: kls = [min(kls, key=size)]  # 2 classes: the rarer
   nw = max(len(tbl.cols.names[at]) for at in card.ats) + 1
-  for kl in kls:
-    print(f"\n{kl}: base {card.base[kl]:+.1f}  (P = 1/(1+e^-sum))")
-    for at in card.ats:
-      los = bins[at] or sorted(tbl.cols.all[at], key=str)   # or symbols
+  for kl in kls:                     # points = 10 * log odds ratio, whole
+    pts = lambda at, lo: card.pts[kl].get((at, lo), 0)
+    top = max(map(abs, card.pts[kl].values())) or 1
+    print(f"\n{kl}: base {round(10 * card.base[kl]):+d}")
+    for at in card.ats:              # numbers in bin order; else by points
+      los = bins[at] or sorted(tbl.cols.all[at],
+                               key=lambda lo: pts(at, lo))
       fmt = ".4g" if bins[at] else ""
       print(f"{tbl.cols.names[at]:{nw}}" +
             "".join(f"{lo:>{w}{fmt}}" for lo in los))
-      print(" " * nw + "".join(f"{card.pts[kl].get((at, lo), 0):>+{w}.1f}"
-                               for lo in los))
+      print(" " * nw + "".join(tint(pts(at, lo), top, w) for lo in los))
+  sums = range(-40, 41, 10)          # the paper's bottom axis, as a table
+  print("\nbase + one per column    =", *[f"{z:+4d}" for z in sums])
+  print("            so P(class) is =",
+        *[f"{1 / (1 + math.exp(-z / 10)):4.2f}" for z in sums])
 
 # -- top : (our extension) which columns go on the card -------------------
 # Not in the paper. Rank a column by its best range: cover * gain^2.
@@ -295,10 +309,15 @@ def eg_card():
 def eg_why():
   "why nb called the first test row what it did"
   t, train, test = load(); kl = nb(t, train); r = test[0]
+  say = lambda at, v: cond(t.raw.cols.names[at], v, t.bins[at])
   a, b, votes = why(kl, r)
   print(f"{a} over {b} (really {r[t.cols.klass]}):")
-  for w, at, v in votes:
-    print(f"  {w:+6.2f}  {cond(t.raw.cols.names[at], v, t.bins[at])}")
+  for w, at, v in votes: print(f"  {w:+6.2f}  {say(at, v)}")
+  for c in kl:                       # then, briefly, every other class
+    if c in (a, b): continue
+    votes = why(kl, r, a, c)[2]
+    print(f"{a} over {c}: {sum(w for w, _, _ in votes):+.1f}",
+          *[f"{say(at, v)} {w:+.1f}" for w, at, v in votes[:3]], sep=", ")
 
 def eg_partial():
   "classify from only the first two x columns of the first test row"
