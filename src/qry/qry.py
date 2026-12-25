@@ -11,7 +11,7 @@
 # column; c.price is the short form, for when only one table has a price.
 # Whatever order the keywords are written in, the verbs run as: join,
 # where, group, having, sort, select, distinct, limit.
-import operator as op, os, sys
+import operator as op, os, sys, time
 from functools import partial
 from types import SimpleNamespace as o
 from cli import cli, coerce
@@ -235,6 +235,53 @@ def eg_demos():
   for f in sorted(os.listdir(the.demos)):
     rows = run(open(os.path.join(the.demos, f)).read(), T)
     print(f"  {f:22} {len(rows):5} rows"); assert rows, f
+
+def hardWhere(T):
+  "By hand: the customers in Germany."
+  return [(r["cust.id"], r["cust.name"], r["cust.city"])
+          for r in T.cust if r["cust.country"] == "Germany"]
+
+def hardGroup(T):
+  "By hand: how many customers per country, most first."
+  d = {}
+  for r in T.cust: d[r["cust.country"]] = d.get(r["cust.country"], 0) + 1
+  return sorted(d.items(), key=op.itemgetter(1), reverse=True)
+
+def hardJoins(T):
+  "By hand: three tables; the customers who bought over 3000 units."
+  cust = {r["cust.id"]: r["cust.name"] for r in T.cust}
+  ords = {r["ord.id"]: cust[r["ord.cust"]] for r in T.ord}
+  units, lines = {}, {}
+  for r in T.item:
+    k = ords[r["item.ord"]]
+    units[k] = units.get(k, 0) + r["item.qty"]
+    lines[k] = lines.get(k, 0) + 1
+  return sorted(((k, n, lines[k]) for k, n in units.items() if n > 3000),
+                key=op.itemgetter(1), reverse=True)
+
+def eg_speed(reps=20):
+  "the same three queries by hand, and through qry: same rows; how slow?"
+  T = tables(the.dir)
+  def secs(f):
+    t = time.perf_counter(); out = f(); return time.perf_counter() - t, out
+  def fastest(f): return min(secs(f) for _ in range(reps))
+  def soft(kw): return list(qry(**kw))
+  for f, kw in [
+      (hardWhere, dict(rows=T.cust, where=Eq(c.country, "Germany"),
+                       select=[c.id, c.name, c.city])),
+      (hardGroup, dict(rows=T.cust, sort=Neg(c.n),
+                       group=(c.country, dict(n=Count(c.id))))),
+      (hardJoins, dict(rows=T.item, having=Gt(c.units, 3000),
+                       join=[(T.ord, Eq(T.item.ord, T.ord.id)),
+                             (T.cust, Eq(T.ord.cust, T.cust.id))],
+                       group=(T.cust.name, dict(units=Sum(c.qty),
+                                                lines=Count(c.qty))),
+                       sort=Neg(c.units)))]:
+    t1, a = fastest(partial(f, T))
+    t2, b = fastest(partial(soft, kw))
+    assert a == [tuple(r.values()) for r in b], f.__name__
+    print(f"  {f.__name__[4:].lower():6} by hand {1e6 * t1:7.0f} usecs"
+          f"   qry {1e6 * t2:7.0f} usecs   qry is {t2 / t1:4.0f}x slower")
 
 def eg_tui():
   "the browser: pick a demo, see its rows; enter edits it (in -editor)"
