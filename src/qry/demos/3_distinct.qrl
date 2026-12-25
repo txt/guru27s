@@ -1,0 +1,5 @@
+-- distinct: every country we have shipped to
+qry(T.ord, {
+    select=c.country,
+    distinct=true,
+    sort=c.country})

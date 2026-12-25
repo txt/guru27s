@@ -1,0 +1,5 @@
+-- sort, limit: the five dearest products
+qry(T.prod, {
+    sort=Neg(c.price),
+    limit=5,
+    select={c.name, c.price, c.stock}})

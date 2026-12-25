@@ -1,0 +1,6 @@
+-- And, Or, In: cheap or discontinued products, in three categories
+qry(T.prod, {
+    where=And(In(c.cat, {1, 2, 3}),
+              Or(Lt(c.price, 10), Eq(c.gone, 1))),
+    sort=c.price,
+    select={c.name, c.cat, c.price, c.gone}})

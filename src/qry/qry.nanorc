@@ -1,14 +1,15 @@
-# qry.nanorc : how nano colours a .qry file. qry.py's -editor names this
-# file, so nano reads it instead of your own nanorc while you edit a query.
+# qry.nanorc : how nano colours a query: a .qry file (Python) or a .qrl
+# file (Lua). qry.py's and qrytui.lua's -editor name this file, so nano
+# reads it instead of your own nanorc while you edit a query.
 set tabsize 2
 set tabstospaces
 set autoindent
 
-syntax "qry" "\.qry$"
+syntax "qry" "\.(qry|qrl)$"
 color cyan "\<(join|where|group|having|sort|select|distinct|limit)="
 color magenta "\<(And|Or|Not|In|Eq|Ne|Lt|Le|Gt|Ge|Add|Sub|Mul|Div|Neg)\>"
 color magenta "\<(Count|Sum|Min|Max|Mean)\>"
 color yellow "\<[cT](\.[A-Za-z_][A-Za-z0-9_]*)+"
 color green "\<[0-9]+(\.[0-9]+)?\>"
 color brightred ""[^"]*"|'[^']*'"
-color blue "#.*"
+color blue "#.*" "--.*"

@@ -1,0 +1,4 @@
+-- group: how many customers per country, most first
+qry(T.cust, {
+    group={c.country, {customers=Count(c.id)}},
+    sort=Neg(c.customers)})

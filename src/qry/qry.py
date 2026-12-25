@@ -233,8 +233,9 @@ def eg_demos():
   "every query in -demos runs, and finds some rows"
   T = tables(the.dir)
   for f in sorted(os.listdir(the.demos)):
-    rows = run(open(os.path.join(the.demos, f)).read(), T)
-    print(f"  {f:22} {len(rows):5} rows"); assert rows, f
+    if f.endswith(".qry"):
+      rows = run(open(os.path.join(the.demos, f)).read(), T)
+      print(f"  {f:22} {len(rows):5} rows"); assert rows, f
 
 def hardWhere(T):
   "By hand: the customers in Germany."

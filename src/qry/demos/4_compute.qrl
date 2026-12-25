@@ -1,0 +1,8 @@
+-- select can compute: the value of the stock on hand, largest first
+qry(T.prod, {
+    where=Gt(c.stock, 0),
+    sort=Neg(Mul(c.price, c.stock)),
+    limit=10,
+    select={product=c.name,
+            stock=c.stock,
+            value=Mul(c.price, c.stock)}})

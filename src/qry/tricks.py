@@ -129,6 +129,7 @@ def eg_same():
   "every demo returns the same rows with the tricks as without"
   T = tables(the.dir)
   for f in sorted(os.listdir(the.demos)):
+    if not f.endswith(".qry"): continue
     text = open(os.path.join(the.demos, f)).read()
     t1, a = msecs(partial(run, text, T))
     t2, b = msecs(partial(run, text, T, fast))

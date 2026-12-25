@@ -1,7 +1,7 @@
 #!/usr/bin/env python3 -B
-# nb.py : naive bayes, its scorecard, and why it decided. Rung 1 of eg2 in
-# ../rps/theory.md (classification -> missing knowledge -> anomalies ->
-# repair -> planning -> explanation).
+# nb.py : naive bayes, its scorecard, and services that answer wishes:
+# classify, how sure, is it strange, trust, why, what to ask next, what
+# would flip it, what should the group change. The screen is nbtui.py.
 #   python3 nb.py -h                         every command and setting
 #   python3 nb.py -file ~/gits/moot/classify/diabetes.csv -acc -card
 #   python3 nb.py -file ~/gits/moot/classify/diabetes.csv -tui   (nbtui.py)
@@ -525,11 +525,5 @@ def eg_marks():
 def eg_tui():
   "the screen: one row; edit it, ask why, why not, what to change"
   import nbtui; nbtui.start(sys.modules[__name__])
-
-def eg_tui2():
-  "the same screen on Textual widgets (needs: pip install textual)"
-  try: import nbtui2
-  except ImportError as e: sys.exit(f"{e}. Try: pip install textual")
-  nbtui2.start(sys.modules[__name__])
 
 if __name__ == "__main__": cli(the, globals())

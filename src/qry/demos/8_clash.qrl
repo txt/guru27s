@@ -1,0 +1,6 @@
+-- a join on something other than a key: customers and suppliers
+-- that share a city
+qry(T.cust, {
+    join={T.sup, Eq(T.cust.city, T.sup.city)},
+    sort=T.cust.city,
+    select={T.cust.city, T.cust.name, T.sup.name}})

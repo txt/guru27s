@@ -1,0 +1,6 @@
+-- join: each product beside the name of its category.
+-- Both tables have a "name", so each is spelt in full: T.table.column
+qry(T.prod, {
+    join={T.cat, Eq(T.prod.cat, T.cat.id)},
+    sort=T.cat.name,
+    select={T.cat.name, T.prod.name, c.price}})
