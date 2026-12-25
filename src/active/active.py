@@ -1,30 +1,35 @@
 #!/usr/bin/env python3 -B
 # active.py : active learning: when labels cost, ask for few. Sort the
-# labelled rows: the top sqrt(n) are "best", the others "rest". Let a
-# Bayes classifier say how much an unlabelled row looks like each
-# (b, r); label the row some strategy (-how) scores highest. Repeat.
-# Each strategy is one small file in strategies/ (see its _README.md).
+# labelled rows: the top sqrt(n) are "best", the others "rest". A Bayes
+# classifier says how much an unlabelled row looks like each (b, r). A
+# strategy (see strategies.py) scores the row from b, r and q, the share
+# of the budget not yet spent. The top row is labelled next. Repeat.
+# The test is a hold-out: learn on half the rows; guess that each row of
+# the other half is as good as its nearest labelled row; label the top
+# -check guesses; report the best one's win (100 = as good as the best
+# row there is, 0 = an average row).
 #   python3 active.py -h              every command and setting
-#   python3 active.py --list          the strategies
-#   python3 active.py --run           one strategy, label by label
 #   python3 active.py --compare       every strategy, many seeds
-#   python3 active.py --tui           the screen (activetui.py)
+#   python3 active.py --files         the data sets beside -file
+#   python3 active.py --duel          -how against -vs: same, or better?
+#   python3 active.py --watch         one run of each, label by label
+#   python3 active.py --tui           the duel, as a screen (activetui.py)
 # Data: a csv; row 1 names the columns. Upper case = number. A name
 # ending in "+" or "-" is a goal (more, or less, is better); "X" skips.
 import glob, math, os, random, sys
-from functools import partial
-from operator import itemgetter
 from types import SimpleNamespace as o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))      # src/ holds lib and data
-from lib import cli, csv
-from data import Sym, Tbl, clone, disty, sd
+from lib import cli, csv, same
+from data import Sym, Tbl, clone, distx, disty, mid, sd, win
+from strategies import HOWS
 
 the = o(file=os.path.join(HERE, "../../etc/data/auto93.csv"),
-        seed=1, start=4, budget=20,  # labels: at random first; in all
-        how="adapt", repeats=20,     # the strategy; runs, for --compare
-        editor=os.environ.get("EDITOR") or "nano")     # for the screen
+        seed=1, init=4, budget=45,  # labels: at random first; in all
+        check=5,                     # test rows labelled, at the end
+        how="adapt", vs="rand",      # the two strategies, for --duel
+        repeats=20)                  # seeds, for --compare and --duel
 
 # -- bayes : how much does a row look like the rows of a table? -----------
 def like(col, v, prior, m=2):
@@ -40,93 +45,139 @@ def likes(tbl, row, n):
   prior = (len(tbl.rows) + 1) / (n + 2)
   out = prior
   for at in tbl.cols.x:
-    if row[at] != "?": out *= like(tbl.cols.all[at], row[at], prior) or 1
+    if row[at] != "?":
+      out *= max(1e-32, like(tbl.cols.all[at], row[at], prior))
   return out
 
-# -- active : score the unlabelled rows; label the top one ----------------
-def path(how): return os.path.join(HERE, "strategies", how + ".py")
-
-def hows():
-  "The strategies' names: the files in strategies/ (a leading _ hides)."
-  return sorted(os.path.basename(f)[:-3] for f in glob.glob(path("[!_]*")))
-
-def load(how):
-  "One strategy, from its file: its docstring, and its score(b, r, q)."
-  f, names = path(how), {}
-  exec(compile(open(f).read(), f, "exec"), names)
-  return o(doc=names.get("__doc__"), score=names["score"])
-
-def Lab(file, seed=1, start=4, budget=20, how="adapt"):
-  "A new run: every row unlabelled, bar `start` of them picked at random."
-  random.seed(seed); tbl = Tbl(csv(file)); rows = tbl.rows[:]
-  ds = [disty(tbl, r) for r in rows]; random.shuffle(rows)
-  return note(o(tbl=tbl, how=how, score=load(how).score,
-                budget=budget, wins=[],
-                lo=min(ds), mu=sum(ds) / len(ds),          # for win()
-                done=rows[:start], todo=rows[start:]))
-
-def note(m):
-  "After any label: redo best, rest and the bets; log the win so far."
-  m.lab = clone(m.tbl, m.done)                   # all we know about y
-  rows = sorted(m.done, key=partial(disty, m.lab))
+# -- active : label few rows; then test the model on rows held out --------
+def bestRest(tbl, done):
+  "Two tables: the top sqrt(n) of the labelled rows, and the others."
+  lab = clone(tbl, done)                         # all we know about y
+  def d(row): return disty(lab, row)
+  rows = sorted(done, key=d)
   n = round(len(rows) ** .5)
-  m.best, m.rest = clone(m.tbl, rows[:n]), clone(m.tbl, rows[n:])
-  q = max(0, 1 - len(rows) / m.budget)           # labels left, 1 to 0
-  m.bets = []
-  for row in m.todo:
-    b, r = likes(m.best, row, len(rows)), likes(m.rest, row, len(rows))
-    m.bets += [(m.score(b, r, q), b, r, row)]
-  m.bets.sort(key=itemgetter(0), reverse=True)
-  m.wins += [win(m, rows[0])]                    # for show: uses every y
-  return m
+  return clone(tbl, rows[:n]), clone(tbl, rows[n:])
 
-def win(m, row):
-  "100 = as good as the best row there is, 0 = an average row."
-  return 100 * (m.mu - disty(m.tbl, row)) / (m.mu - m.lo + 1e-32)
+def active(tbl, rows, score, init=4, budget=45):
+  "Label `init` rows; then the row `score` likes most. Yields each step."
+  done, todo = rows[:init], rows[init:]
+  while True:
+    best, rest = bestRest(tbl, done)
+    n, q = len(done), 1 - len(done) / budget
+    def want(row):
+      return score(likes(best, row, n), likes(rest, row, n), q)
+    nxt = max(todo, key=want) if todo and n < budget else None
+    yield o(done=done, best=best, rest=rest, next=nxt)
+    if not nxt: return
+    todo.remove(nxt); done += [nxt]
 
-def label(m, row=None):
-  "Buy one label: the top bet's, or that of the row asked for."
-  if m.todo:
-    row = row or m.bets[0][3]
-    m.todo.remove(row); m.done += [row]; note(m)
-  return m
+def holdout(tbl, done, test, check=5):
+  "Guess by nearest labelled row; label the top guesses; return the best."
+  lab = clone(tbl, done)
+  def guess(row):
+    def gap(r): return distx(tbl, row, r)
+    return disty(lab, min(done, key=gap))
+  top = sorted(test, key=guess)[:check]
+  lab = clone(tbl, done + top)
+  def d(row): return disty(lab, row)
+  return min(top, key=d)
 
-def switch(m, how):
-  "Change strategy mid-run: the bets are re-scored at once."
-  m.how, m.score = how, load(how).score; m.wins.pop(); return note(m)
+def trial(tbl, how, seed=1, init=4, budget=45):
+  "One seed: learn on half the rows. Yields each step, with the test rows."
+  random.seed(seed); rows = tbl.rows[:]; random.shuffle(rows)
+  half = len(rows) // 2
+  for s in active(tbl, rows[:half], HOWS[how], init, budget):
+    s.test = rows[half:half + 1000]; yield s
 
-def go(m):
-  "Keep buying the top bet's label until the budget is spent."
-  while len(m.done) < m.budget and m.todo: label(m)
-  return m
+def trials(tbl, how, seed=1, repeats=20, init=4, budget=45, check=5):
+  "Many trials, on seed, seed + 1, ...: the win of each one's best row."
+  w, out = win(tbl), []
+  for j in range(repeats):
+    *_, s = trial(tbl, how, seed + j, init, budget)
+    out += [w(holdout(tbl, s.done, s.test, check))]
+  return out
+
+def mean(xs): return sum(xs) / len(xs)
+
+def files(file):
+  "The csv files beside `file` whose first line names a goal."
+  def goals(f):
+    with open(f) as s: names = s.readline().strip().split(",")
+    return any(name[-1:] in ["+", "-"] for name in names)
+  there = os.path.join(os.path.dirname(file), "*.csv")
+  return [f for f in sorted(glob.glob(there)) if goals(f)]
+
+# -- duel : two strategies, the same rows, label by label -----------------
+def Duel(file, hows, seed=1, init=4, budget=45, check=5):
+  "Two strategies: their runs now; each one's win on every seed so far."
+  tbl = Tbl(csv(file))
+  return deal(o(tbl=tbl, win=win(tbl), hows=hows, wins=[[], []],
+                base=[mid(col) for col in tbl.cols.all],   # a baseline
+                seed=seed, init=init, budget=budget, check=check))
+
+def deal(d):
+  "Both start a run on d.seed: the same rows, the same first labels."
+  d.runs = [trial(d.tbl, how, d.seed, d.init, d.budget) for how in d.hows]
+  return look(d)
+
+def look(d):
+  "Each run's next step; and the best test row its labels now find."
+  d.now = [next(run) for run in d.runs]
+  for s in d.now: s.found = holdout(d.tbl, s.done, s.test, d.check)
+  return d
+
+def more(d):
+  "A label for each run. Budget spent: log both wins; deal a new seed."
+  if d.now[0].next: return look(d)
+  for wins, s in zip(d.wins, d.now): wins += [d.win(s.found)]
+  d.seed += 1
+  return deal(d)
+
+def verdict(hows, wins):
+  "'same' if the two lists of wins cannot be told apart; else the better."
+  a, b = wins
+  if not a or same(a, b): return "same"
+  return hows[mean(a) < mean(b)]
 
 # -- eg : commands: --x runs eg_x (see lib.py) ----------------------------
-def eg_list():
-  "the strategies (the files in strategies/), and what each does"
-  for how in hows(): print(f"  {how:8} {load(how).doc}")
-  assert the.how in hows()
-
-def eg_run():
-  "label up to -budget rows by -how: each bet's score, the win so far"
-  m = Lab(the.file, the.seed, the.start, the.budget, the.how)
-  print(f"  {'labels':>6} {'score':>8} {'win':>4}  row")
-  while len(m.done) < m.budget and m.todo:
-    score, _, _, row = m.bets[0]; label(m, row)
-    print(f"  {len(m.done):6} {score:8.3g} {m.wins[-1]:4.0f} ", row)
-  assert len(m.done) == min(m.budget, len(m.tbl.rows))
+def eg_files():
+  "the data sets beside -file that have goals"
+  for f in files(the.file): print(" ", f)
+  assert files(the.file)
 
 def eg_compare():
-  "every strategy, -repeats seeds: the win after -budget labels"
-  print(f"  {'how':8} {'median':>6}   every win, sorted")
-  for how in hows():
-    wins = sorted(round(go(Lab(the.file, seed, the.start, the.budget,
-                               how)).wins[-1])
-                  for seed in range(the.repeats))
-    print(f"  {how:8} {wins[len(wins) // 2]:6}  ", *wins)
+  "every strategy, -repeats seeds: the hold-out win after -budget labels"
+  tbl = Tbl(csv(the.file))
+  print(f"  {'how':8} {'mean':>4}   every win, sorted")
+  for how in HOWS:
+    wins = sorted(trials(tbl, how, the.seed, the.repeats, the.init,
+                         the.budget, the.check))
+    print(f"  {how:8} {mean(wins):4.0f}  ", *map(round, wins))
     assert wins[-1] <= 100
 
+def eg_duel():
+  "-how against -vs, -repeats seeds: is one better, or are they the same?"
+  hows, tbl = [the.how, the.vs], Tbl(csv(the.file))
+  wins = [trials(tbl, how, the.seed, the.repeats, the.init, the.budget,
+                 the.check) for how in hows]
+  for how, ws in zip(hows, wins):
+    print(f"  {how:8} {mean(ws):4.0f}  ", *sorted(map(round, ws)))
+  print("  verdict:", verdict(hows, wins))
+  assert verdict(hows, wins) in ["same", *hows]
+
+def eg_watch():
+  "one run of -how and of -vs: after each label, the win of the best found"
+  d = Duel(the.file, [the.how, the.vs], the.seed, the.init, the.budget,
+           the.check)
+  print(f"  labels {the.how:>8} {the.vs:>8}")
+  while not d.wins[0]:
+    print(f"  {len(d.now[0].done):6}",
+          *(f"{d.win(s.found):8.0f}" for s in d.now))
+    more(d)
+  assert [len(ws) for ws in d.wins] == [1, 1]
+
 def eg_tui():
-  "the screen: watch it bet, label its pick or yours, switch strategy"
+  "the screen: watch two strategies label; see which is better"
   import activetui; activetui.start(sys.modules[__name__])
 
 def eg_all():

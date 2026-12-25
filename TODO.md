@@ -84,3 +84,8 @@ Tasks:
 - [~] verification. The audit finds where card and rows disagree.
       Nothing reports columns or ranges that never matter.
 - [ ] case-based reasoning: show the stored rows most like this one.
+
+## screens to build next
+
+- [ ] sorting: once src/active is done, a screen like its duel, to
+      test different sorting strategies against each other.
