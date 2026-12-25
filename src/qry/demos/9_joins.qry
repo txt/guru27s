@@ -1,0 +1,7 @@
+# three tables, group, having: customers who bought over 3000 units
+qry(T.item,
+    join=[(T.ord,  Eq(T.item.ord, T.ord.id)),
+          (T.cust, Eq(T.ord.cust, T.cust.id))],
+    group=(T.cust.name, dict(units=Sum(c.qty), lines=Count(c.qty))),
+    having=Gt(c.units, 3000),
+    sort=Neg(c.units))

@@ -1,0 +1,4 @@
+# where: the customers in Germany
+qry(T.cust,
+    where=Eq(c.country, "Germany"),
+    select=[c.id, c.name, c.city])
