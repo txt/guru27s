@@ -8,20 +8,25 @@
 #        edits go to a scratch copy (marked *);   r throws that away
 #  see   s the tables' columns     [ ] (pgup/pgdn) scroll     q quit
 # usage: python3 qry.py --tui   (or qrytui.py; -dir D picks the csv files)
-import curses, locale, os, re, shlex, shutil, subprocess, tempfile
+import curses, os, re, shlex, shutil, subprocess, sys, tempfile
 import textwrap
+from functools import partial
 from types import SimpleNamespace as o
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(
+                     os.path.abspath(__file__))))    # src/ holds tui
+from tui import BLUE, CYAN, GREEN, MAGENTA, RED, YELLOW
+from tui import box, ink, put, run, small
 
 Q    = None                          # the qry.py module: set by start()
 MENU  = " ↑↓ demo   enter edit   r reset   s columns   [ ] scroll   q quit"
-RED, GREEN, CYAN, YELLOW, BLUE, MAGENTA = 1, 2, 3, 4, 5, 6
 INKS  = dict(com=BLUE, str=RED, verb=CYAN, op=MAGENTA, col=YELLOW,
              num=GREEN)              # the same colours as qry.nanorc
 PAINT = None                         # what to colour: set by start()
 
 # -- model : the tables, the demos, and the one now showing ---------------
-def Ui(q):
-  return fresh(o(T=q.tables(q.the.dir), tmp=tempfile.mkdtemp(), at=0))
+def Ui(q, tmp):
+  return fresh(o(T=q.tables(q.the.dir), tmp=tmp, at=0))
 
 def path(ui, scratch=False):
   "The chosen demo's file: its scratch copy, if asked for or if it exists."
@@ -91,25 +96,6 @@ def columns(ui, width):
   return out
 
 # -- drawing --------------------------------------------------------------
-def put(scr, y, x, s, attr=0, width=None):
-  "addstr that clips instead of crashing at the window's edge."
-  h, w = scr.getmaxyx()
-  if 0 <= y < h and 0 <= x < w:
-    s = s[:max(0, min(width or w, w - x) - (y == h - 1))]
-    try: scr.addstr(y, x, s, attr)
-    except curses.error: pass
-
-def ink(n, bold=False):
-  try: return curses.color_pair(n) | (curses.A_BOLD if bold else 0)
-  except curses.error: return 0      # no colours (e.g. under test)
-
-def box(scr, y, x, h, w, title):
-  put(scr, y, x, "┌" + "─" * (w - 2) + "┐")
-  for j in range(1, h - 1):
-    put(scr, y + j, x, "│"); put(scr, y + j, x + w - 1, "│")
-  put(scr, y + h - 1, x, "└" + "─" * (w - 2) + "┘")
-  put(scr, y, x + 2, f" {title} ", ink(CYAN, True))
-
 def words(q):
   "One pattern that finds every kind of word that paint() colours."
   return re.compile(
@@ -144,9 +130,7 @@ def left(scr, ui, h, lw):
 
 def draw(scr, ui):
   scr.erase(); h, w = scr.getmaxyx()
-  if h < 16 or w < 70:
-    put(scr, 0, 0, f"need at least 70x16 (have {w}x{h})")
-    return scr.refresh()
+  if small(scr, 16, 70): return
   h -= 1; lw = 12 + max(map(len, [*vars(ui.T), *ui.files]))
   left(scr, ui, h, lw)
   text = ui.text.rstrip().split("\n")
@@ -168,23 +152,10 @@ def draw(scr, ui):
 def start(q):
   "Run the screen on module q (qry.py --tui calls this)."
   global Q, PAINT; Q, PAINT = q, words(q)
-  locale.setlocale(locale.LC_ALL, "")
-  try: curses.wrapper(main)
-  except KeyboardInterrupt: pass
-
-def main(scr):
-  curses.curs_set(0); curses.use_default_colors()
-  for n, c in ((RED, curses.COLOR_RED), (GREEN, curses.COLOR_GREEN),
-               (CYAN, curses.COLOR_CYAN), (YELLOW, curses.COLOR_YELLOW),
-               (BLUE, curses.COLOR_BLUE), (MAGENTA, curses.COLOR_MAGENTA)):
-    curses.init_pair(n, c, -1)
-  ui = Ui(Q)
-  try:
-    while True:
-      draw(scr, ui)
-      if not press(scr, ui, scr.getch()): return
-  finally: shutil.rmtree(ui.tmp)
+  tmp = tempfile.mkdtemp()           # holds the edited copies of demos
+  try: run(partial(Ui, q, tmp), draw, press)
+  finally: shutil.rmtree(tmp)
 
 if __name__ == "__main__":
-  import sys, qry                    # same settings as qry.py
+  import qry                         # same settings as qry.py
   sys.argv.append("--tui"); qry.cli(qry.the, vars(qry))
