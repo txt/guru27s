@@ -147,10 +147,10 @@ def tables(dir):
               for f in sorted(os.listdir(dir)) if f.endswith(".csv")
               for k in [f[:-4].replace("-", "_")]})
 
-def run(text, T):
+def run(text, T, qry=qry):
   "Rows of the query in text, which may use qry, c, T and the builders."
-  env = {k: globals()[k] for k in [*OPS, *AGGS, "qry", "c"]}
-  env |= dict(T=T, dict=dict)
+  env = {k: globals()[k] for k in [*OPS, *AGGS, "c"]}
+  env |= dict(T=T, dict=dict, qry=qry)
   return list(eval(text.strip(), {"__builtins__": {}}, env))
 
 # -- eg : tests (each one checks its answer) ------------------------------
