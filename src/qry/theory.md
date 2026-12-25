@@ -185,3 +185,158 @@ Not the idea: the size. Verbs, expressions, table-qualified names and an
 indexed join fit in about 100 lines of code, with no dependencies, and a
 query can be printed as the SQL it means. Most of the systems above are
 tens of thousands of lines.
+
+## Appendix: SQL, stretched to cover learning
+
+`qry` asks the questions SQL asks: which rows match, in what order,
+grouped how. A learner asks different ones: which rows are *like* this
+one, which are *best*, which few are worth the cost of a label. People
+have been stretching SQL to ask those since 1996. This appendix lists
+the papers, then tests a small language against them.
+
+The small language is EZQL, from the pamphlet in `~/gh/wishable`
+(chapter 9), cut down to what the learners in `~/gh/enuf` need. Those
+learners never match rows. Every time they pick rows, they sort by a
+score and keep the top few. So the language has one select:
+
+    rows   :=  table
+            |  rows TOP k BY score [PER class]    the only select
+            |  LABEL rows                         the only verb that costs
+    score  :=  RANDOM | NEAR row [USING cols] | GOAL | model
+    model  :=  RANGES OF rows BY GOAL TOP k       the only learner
+    fold   :=  MEAN | MODE | MEDIAN | BINS
+    diff   :=  SAME xs ys
+    meta   :=  n TIMES query                      then fold the n answers
+
+`qry` already holds the seed of it: `sort=` then `limit=` is
+`TOP k BY`. What `qry` lacks is the scores.
+
+### The papers
+
+**SQL plus learning, head on**
+
+    Imielinski and Mannila. "A database perspective on knowledge
+    discovery". Communications of the ACM, 1996.
+        The idea itself: "inductive databases", where a model is the
+        answer to a query.
+
+    Han, Fu, Wang, Koperski and Zaiane. "DMQL: a data mining query
+    language for relational databases". SIGMOD workshop on data
+    mining and knowledge discovery, 1996.
+        A whole mining language, written in the style of SQL.
+
+    Meo, Psaila and Ceri. "A new SQL-like operator for mining
+    association rules". VLDB, 1996.
+        One new operator, MINE RULE.
+
+    Netz, Chaudhuri, Fayyad and Bernhardt. "Integrating data mining
+    with SQL databases: OLE DB for data mining". ICDE, 2001.
+        CREATE MINING MODEL and PREDICTION JOIN. Became Microsoft's DMX.
+
+    Hellerstein and others. "The MADlib analytics library, or MAD
+    skills, the SQL". VLDB, 2012.
+        Learners written as SQL aggregates, run inside the database.
+
+    Feng, Kumar, Recht and Re. "Towards a unified architecture for
+    in-RDBMS analytics" (Bismarck). SIGMOD, 2012.
+        One aggregate that fits many kinds of model.
+
+    Mansinghka, Tibbetts, Baxter, Shafto and Eaves. "BayesDB: a
+    probabilistic programming system for querying the probable
+    implications of data". arXiv:1512.05006, 2015.
+        INFER, SIMULATE and ESTIMATE. The closest in spirit to EZQL.
+
+**Ranking as a first-class operator** (the claim behind `TOP k BY`)
+
+    Li, Chang, Ilyas and Song. "RankSQL: query algebra and
+    optimization for relational top-k queries". SIGMOD, 2005.
+        Puts ranking in the algebra, beside select and join. This is
+        the "one select" claim, already argued.
+
+    Fagin, Lotem and Naor. "Optimal aggregation algorithms for
+    middleware". PODS, 2001.
+        How to find the top k without scoring every row.
+
+    Ilyas, Beskales and Soliman. "A survey of top-k query processing
+    techniques in relational database systems". ACM Computing
+    Surveys, 2008.
+        The map of that field.
+
+**Many goals at once** (`GOAL`)
+
+    Borzsonyi, Kossmann and Stocker. "The skyline operator". ICDE,
+    2001.
+        SKYLINE OF price MIN, mpg MAX: the rows no other row beats.
+
+    Kiessling and Kostler. "Preference SQL: design, implementation,
+    experiences". VLDB, 2002.
+        PREFERRING: soft wants, in place of hard filters.
+
+**A verb that costs, because it asks a person** (`LABEL`)
+
+    Franklin, Kossmann, Kraska, Ramesh and Xin. "CrowdDB: answering
+    queries with crowdsourcing". SIGMOD, 2011.
+        SQL where people fill in some of the cells, and the cost of
+        asking them is part of the plan.
+
+**The landscape**
+
+    Kumar, Boehm and Yang. "Data management in machine learning:
+    challenges, techniques, and systems". SIGMOD tutorial, 2017.
+
+A caution on these citations. Six were checked against a web search on
+2026-12-24: RankSQL, BayesDB, Fagin, the skyline operator, Preference
+SQL and the SIGMOD tutorial. The rest are from memory. Check each one
+before citing it.
+
+### Do those papers need words this language lacks?
+
+    their keyword                    here                 verdict
+    -------------------------------  -------------------  ----------------
+    ORDER BY .. LIMIT k, as one      TOP k BY score       have it
+    operator (RankSQL)
+    PREFERRING (Preference SQL)      BY GOAL, BY model    have it
+    TABLESAMPLE                      BY RANDOM            have it
+    NTILE                            BINS                 have it
+    crowd columns (CrowdDB)          LABEL                have it
+    INFER (BayesDB)                  NEAR, then a fold    have it
+    CREATE MODEL, PREDICTION JOIN    none                 left out, on
+                                                          purpose
+    SKYLINE                          none                 not needed
+    MINE RULE                        none                 not needed
+    SIMULATE (BayesDB)               none                 not needed
+
+Why the last four are missing:
+
+- **`CREATE MODEL`, `PREDICTION JOIN`.** These treat a model as an
+  object that sits beside the query language. Here a learner is itself
+  a few queries, so there is no such object to create.
+- **`SKYLINE`.** `enuf` never asks whether one row beats another on
+  every goal. It folds all the goals into one distance to the ideal.
+- **`MINE RULE`.** `enuf` scores ranges one at a time. It never joins
+  two of them with `AND`.
+- **`SIMULATE`.** `enuf` never invents rows.
+
+So the papers add no word that `enuf` needs. The gap runs the other
+way: EZQL, as the pamphlet has it, is three words short of `enuf`.
+
+    GOAL        distance to the ideal; the pamphlet says it does not
+                run yet
+    TIMES       30 voters in a forest; 20 repeats of a test
+    PER class   a sample with the same number of rows from each class
+
+Where pressure to grow will come from later, none of it from `enuf`:
+a reader who wants Pareto fronts will ask for `SKYLINE`; rules that
+join two ranges will need more than `RANGES OF`; and rows that arrive
+one at a time have no word yet.
+
+### Where this differs from most of the above
+
+Nearly every paper in the first group bolts a model onto SQL: create
+it, then predict with it. The model stays a black box beside the
+language. The position here is the opposite one: no model object, and
+the learner written out as queries. Of the papers listed, only RankSQL
+and BayesDB lean that way.
+
+None of this small language is built in `qry.py`. It is a reading of
+`enuf`'s code, set down as a grammar.
