@@ -30,12 +30,11 @@ def mid(col):
 def Tbl(src):
   "Rows + cols. Names: Upper = Num; ends + or - = goal, ! class, X skip."
   src = iter(src); names = next(src)
-  i = o(rows=[], cols=o(names=names, all=[], x=[], y={}, klass=None))
+  i = o(rows=[], cols=o(names=names, all=[], x=[], y={}))
   for at, s in enumerate(names):
     i.cols.all += [Num() if s[0].isupper() else Sym()]
     if s[-1] not in "+-!X": i.cols.x += [at]
     if s[-1] in "+-": i.cols.y[at] = s[-1] == "+"
-    if s[-1] == "!": i.cols.klass = at
   for row in src: add(i, row)
   return i
 

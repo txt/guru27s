@@ -45,13 +45,13 @@ from the screen, with no installation or programming needed before census.
 If you want to try it yourself, run this from the course root:
 
 ```sh
-python3 src/guru/guru.py --config etc/guru/classify.json
+python3 src/attic/guru/guru.py --config etc/guru/classify.json
 ```
 
 Then launch the [Textual starter](textual.md), choose **Classification**,
 and run it with **Ctrl+R**. Press **F6** to print the replay command, then run
 it in the shell. Finally, give an agent your goal and
-`python3 src/guru/guru.py --describe`. Ask it to find and run the workflow
+`python3 src/attic/guru/guru.py --describe`. Ask it to find and run the workflow
 and cite the output it used to check its answer.
 
 In that demo, look for what the tool tells each user: what is possible, what

@@ -14,9 +14,9 @@ from functools import partial
 from types import SimpleNamespace as o
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(
-                     os.path.abspath(__file__))))    # src/ holds tui
-from tui import BLUE, CYAN, GREEN, MAGENTA, RED, YELLOW
-from tui import box, ink, put, run, small
+                     os.path.abspath(__file__))))    # src/ holds screen
+from screen import BLUE, CYAN, GREEN, MAGENTA, RED, YELLOW
+from screen import box, ink, put, run, small
 
 Q    = None                          # the qry.py module: set by start()
 MENU  = " ↑↓ demo   enter edit   r reset   s columns   [ ] scroll   q quit"

@@ -87,5 +87,5 @@ Tasks:
 
 ## screens to build next
 
-- [ ] sorting: once src/active is done, a screen like its duel, to
-      test different sorting strategies against each other.
+- [x] sorting: a screen like src/active's duel, to test different
+      sorting strategies against each other. Now in src/sort.

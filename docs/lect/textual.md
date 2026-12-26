@@ -3,9 +3,9 @@
 [Home](../../README.md) · [TUI lecture and demos](tui.md) · [Setup](setup.md)
 
 Start with the same shared operation you can run without a screen. The
-[Textual starter](../../src/guru/textual_tui.py) gives you a dataset picker,
+[Textual starter](../../src/attic/guru/textual_tui.py) gives you a dataset picker,
 configuration controls, a results table, and a replay command. The learner
-and its configuration validation live in [the batch module](../../src/guru/guru.py).
+and its configuration validation live in [the batch module](../../src/attic/guru/guru.py).
 
 ## Run the example
 
@@ -14,8 +14,8 @@ environment and launch the app:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r src/guru/requirements-tui.txt
-.venv/bin/python src/guru/textual_tui.py
+.venv/bin/python -m pip install -r src/attic/guru/requirements-tui.txt
+.venv/bin/python src/attic/guru/textual_tui.py
 ```
 
 On native Windows, use `.venv\Scripts\python.exe` instead of
@@ -53,7 +53,7 @@ operation available in batch and include any new setting in the replay.
 Run the supplied headless check:
 
 ```sh
-.venv/bin/python -m unittest discover -s src/guru -p test_textual_tui.py
+.venv/bin/python -m unittest discover -s src/attic/guru -p test_textual_tui.py
 ```
 
 Add one test that would fail if your change regressed. Drive the UI with

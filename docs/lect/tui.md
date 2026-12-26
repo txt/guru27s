@@ -599,17 +599,17 @@ would expect to be obsolete.
 
 ## Optional: See the terminal mechanics with curses
 
-From the course root, run `python3 src/guru/tui.py`. Use **j/k** or the
+From the course root, run `python3 src/attic/guru/tui.py`. Use **j/k** or the
 arrow keys to select a workflow, **Enter** to run it, and **q** to quit.
 Copy the batch command from the screen and compare its result with what
 you saw. Test the same action without an interactive terminal:
 
 ```sh
-python3 src/guru/tui.py --keys rq
-python3 src/guru/guru.py --config etc/guru/classify.json
+python3 src/attic/guru/tui.py --keys rq
+python3 src/attic/guru/guru.py --config etc/guru/classify.json
 ```
 
-Read [the adapter](../../src/guru/tui.py). Python's `curses.wrapper`
+Read [the adapter](../../src/attic/guru/tui.py). Python's `curses.wrapper`
 manages terminal setup and cleanup. The loop gets a key and a terminal
 size, `reduce` changes the selection, and `render` returns text. The
 run action calls the same function as the batch CLI. The `--keys` path

@@ -25,17 +25,17 @@ A tree chooses a column and split by asking how much less mixed its targets
 become. For classification, mixing is measured with entropy. For regression,
 the starter uses spread around a mean. It works on binned inputs. Each leaf
 holds a target summary used for prediction. Trace one row down two branches
-in [Balsa](../../src/guru/balsa.py), then explain where its output came from.
+in [Balsa](../../src/attic/guru/balsa.py), then explain where its output came from.
 
 An ensemble combines predictions across trees. Balsa samples rows per tree
 and, for classification, samples candidate features at each split. Votes or
 means can be more stable than the result from one tree, at a cost in work.
 
 ```sh
-python3 src/guru/guru.py --config etc/guru/classify.json --trees 1
-python3 src/guru/guru.py --config etc/guru/classify.json --trees 30
-python3 src/guru/guru.py --config etc/guru/regress.json --trees 1
-python3 src/guru/guru.py --config etc/guru/regress.json --trees 30
+python3 src/attic/guru/guru.py --config etc/guru/classify.json --trees 1
+python3 src/attic/guru/guru.py --config etc/guru/classify.json --trees 30
+python3 src/attic/guru/guru.py --config etc/guru/regress.json --trees 1
+python3 src/attic/guru/guru.py --config etc/guru/regress.json --trees 30
 ```
 
 The easy fixture can saturate AUC. Use a MOOT dataset or several seeds before
@@ -49,7 +49,7 @@ and the spread of scores as well as the mean.
 Suppose a configuration's latency and throughput take a long time to
 measure. You have candidate rows and can see their settings. Their objective
 values are available to the simulator, but a decision policy should see a
-row's value only when acquiring or checking it. In [active.py](../../src/guru/active.py)
+row's value only when acquiring or checking it. In [active.py](../../src/attic/guru/active.py)
 the default budget of 50 pays for four random warm starts, 41 more training
 labels, and five final checks. Smart acquisition uses the best/rest
 boundary to choose training rows. Random acquisition supplies a comparison
@@ -69,7 +69,7 @@ where your prediction was wrong.
 
 ## Prac 1: Port and compare
 
-Run `lua src/guru/shuffle.lua 42 10`. Port that small Park–Miller shuffle
+Run `lua src/attic/guru/shuffle.lua 42 10`. Port that small Park–Miller shuffle
 from Lua to Python. Preserve the meaning of the seed, the integer random
 bounds, the input order, and the fact that the original list is left intact.
 Think about Lua's 1-based indexes before translating the loop.
