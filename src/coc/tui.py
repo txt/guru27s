@@ -1,28 +1,61 @@
 #!/usr/bin/env python3 -B
-# tui.py : change a project by hand, and see what that does. Left: every
-# driver of the project: digits are the ratings it may take; dots are
-# legal ratings that it may not (a driver with many ratings shows as
-# lo..hi). Right: the project as it is (baseline), under each of the
-# model's named changes, and under your changes (YOU): each goal's
-# median, then d2h, which scores them all (0 = best); best first. The
-# model is plugins.py's, the sums are core.py's; this file only draws
-# and reads keys.
+# tui.py : two screens. The model is plugins.py's, the sums are core.py's;
+# this file only draws and reads keys.
+# 1. The duel (--tui): watch two methods pin a project's drivers; then
+# judge them. The screen is the one every duel shares (../screen.py lists
+# its keys); this file adds the view: the project's size; its goals now;
+# then every driver, and the ratings it may still take (digits; a dot is
+# a legal rating that is ruled out). * marks a pin inside the project's
+# own range; ! marks a pin outside it (a drastic change).
+# 2. By hand (--hand): you pin the drivers. Left: every driver. Right:
+# the project as it is (baseline), under each of the model's named
+# changes, and under your pins (YOU): each goal's median, then d2h,
+# which scores them all (0 = best); best first.
 #  pick  up/down (k/j) a driver       p next project     m next model
 #  pin   left/right (h/l), or 1 to 6: fix the driver at one rating
 #        green: inside the project's range. red: outside it (drastic)
 #        (a driver with many ratings moves in tens)
 #  free  space this driver     r all of them
 #  try   c the next named change, as pins     q quit
-# usage: python3 plugins.py --tui   (or tui.py; -model M picks the model)
-import curses, textwrap
+# usage: python3 tui.py   (the duel; or plugins.py --tui)
+#        python3 tui.py -model ai --hand
+import curses, sys, textwrap
 from types import SimpleNamespace as o
 from core import the, moves, runs, spans, row, heading, line   # finds src/
+import screen
 from screen import CYAN, GREEN, RED, YELLOW, box, put, run, small
 
 MENU = (" ↑↓ pick  ←→ 1-6 pin  space free  r reset  c change"
         "  p project  m model  q quit")
 
-# -- model : a model, a project, its named changes, and your pins ---------
+# -- duel : the view of one run, for the screen that every duel shares ----
+def wide(lo, hi): return hi - lo > 5
+
+def ratings(lo, hi, a, b):
+  "A mark per rating, 1 to 6: itself, if still allowed; a dot, if legal."
+  return [str(v) if a <= v <= b else "·" if lo <= v <= hi else " "
+          for v in range(1, 7)]
+
+def view(ui, i, h, w):
+  "Size; goals; then each driver (* pinned; ! pinned outside its range)."
+  s = ui.d.now[i]; now = s.base | s.pins
+  size, cells = [], []
+  for k, (lo, hi) in s.m.drivers.items():
+    a, b = now[k]
+    if wide(lo, hi): size += [f"{k} {a}..{b}" if a < b else f"{k} {a}"]
+    else:
+      inside = s.base[k][0] <= a <= s.base[k][1]
+      cells += [f"{k:6}" + "".join(ratings(lo, hi, a, b)) +
+                (" " if k not in s.pins else "*" if inside else "!")]
+  cols = max(1, w // 14); rows = -(-len(cells) // cols)
+  grid = [" ".join(cells[r::rows]) for r in range(rows)]
+  goals = "  ".join(f"{g} {v:,.0f}" for g, v in zip(s.goals, s.row[4]))
+  return (f"step {s.n}, {len(s.pins)} pinned, d2h {s.row[0]:.2f}",
+          [("  ".join(size), 0), (goals, CYAN)] + [(g, 0) for g in grid])
+
+def start(the, make): screen.start(the, make, view)
+
+# -- hand : a model, a project, its named changes, and your pins ----------
 def Ui(models, name):
   return load(o(models=models), list(models).index(name))
 
@@ -51,8 +84,6 @@ def you(ui, pins):
   ui.you = row("YOU", runs(ui.m, ui.base | pins, the.n, the.seed),
                ui.span)
   return ui
-
-def wide(lo, hi): return hi - lo > 5
 
 def pin(ui, d=0, v=None):
   "Fix the driver at the cursor: at rating v, or d steps from where it is."
@@ -85,16 +116,14 @@ def press(scr, ui, k):
   elif k == ord("m"): load(ui, ui.model + 1)
   return True
 
-# -- view : the drivers; then the report ----------------------------------
+# -- hand : its view: the drivers; then the report ------------------------
 def drivers(ui):
   "A line per driver: the ratings it may take now; coloured, if pinned."
   out, now = [], ui.base | ui.pins
   for k, (lo, hi) in ui.m.drivers.items():
     a, b = now[k]
     if wide(lo, hi): s = f"{a}..{b}" if a < b else str(a)
-    else:
-      s = " ".join(str(v) if a <= v <= b else "·" if lo <= v <= hi
-                   else " " for v in range(1, 7))
+    else: s = " ".join(ratings(lo, hi, a, b))
     inside = ui.base[k][0] <= a <= ui.base[k][1]
     out += [(f"{k:6} {s}", (GREEN if inside else RED) * (k in ui.pins))]
   return out
@@ -125,11 +154,13 @@ def draw(scr, ui):
   scr.refresh()
 
 # -- main -----------------------------------------------------------------
-def start(models, name):
-  "Run the screen on models[name] (plugins.py --tui calls this)."
+def hand(models, name):
+  "Run the by-hand screen on models[name] (plugins.py --hand does this)."
   def new(): return Ui(models, name)
   run(new, draw, press)
 
 if __name__ == "__main__":
-  import sys, plugins                # same settings as plugins.py
-  sys.argv.append("--tui"); plugins.main()
+  import plugins                     # same command line as plugins.py
+  if not [a for a in sys.argv[1:] if a.startswith("--")]:
+    sys.argv.append("--tui")
+  plugins.main()

@@ -65,14 +65,14 @@ but two are small files from MOOT's optimize collection.
              down, with unsure slopes, so every answer is many runs
              (core.py); three such models (plugins.py): COCOMO effort,
              defects and risk; and invented ones for agile teams, and
-             for software built with AI help; a
-             screen to change a project by hand, and compare that
-             with the model's named changes
+             for software built with AI help; a duel between ways to
+             change a project: a search that pins its drivers one by
+             one, or one of the model's named changes; and a screen
+             (`--hand`) to change a project yourself
 
-The duels are sort, cache, stats and active. The others (rps, learn, qry)
-are older: each has its own file names, a logic file (run it with
-`-h`) and a screen (`--tui`). coc has the three files, but is not
-a duel: its tui.py is its own screen.
+The duels are sort, cache, stats, active and coc. The others (rps,
+learn, qry) are older: each has its own file names, a logic file (run
+it with `-h`) and a screen (`--tui`).
 
 Not built yet (simplest first). The first group are duels: each would
 be one more directory of core.py, plugins.py and tui.py. One run a

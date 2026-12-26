@@ -13,18 +13,32 @@
 # of. So project | change is the changed project. theory.md has a note
 # on every driver of every model.
 # To add a model: subclass Model (or a model near yours); add it to MODELS.
+# Then, the duel: methods (HOWS) that pin a project's drivers by
+# themselves, to bring it near heaven; and each model's named changes,
+# as methods that pin once. Can a search that stays inside a project's
+# own ranges beat a drastic change? To add a method: write the
+# generator; add it to HOWS.
 #   python3 plugins.py -h          every command and setting
 #   python3 plugins.py --changes   each project, under each change
 #   python3 plugins.py -model agile --changes     another model
-#   python3 plugins.py --tui       change a project by hand (see tui.py)
+#   python3 plugins.py --duel      -how against -vs, many seeds
+#   python3 plugins.py --tui       the duel's screen (see tui.py)
+#   python3 plugins.py --hand      change a project by hand (see tui.py)
 #   python3 plugins.py --all       run every check
 import random
+from types import SimpleNamespace as o
 from core import the, lohi, lin, exp, Part, Model, risky  # core finds src/
 from core import goals, moves, tunings, run, runs, spans, row, heading
 from core import line
 from lib import cli
+from duel import Task, commands
 
-vars(the).update(model="coc")        # which of MODELS to run
+vars(the).update(                    # to core's settings, add ours
+  model="coc",                       # which of MODELS to run
+  project="flight",                  # which of its projects
+  repeats=20,                        # the duel: seeds in a round
+  how="seesaw", vs="personnel",      # the duel: its two methods, A and B
+  looks=100)                         # the duel: runs in each look
 
 def high(a, b): return (a, b, 1, 1, -1, 2)       # risky: a high, b low
 def both(a, b): return (a, b, 1, 1, 1, 8)        # risky: both are high
@@ -249,6 +263,78 @@ class Ai(Agile):
 
 MODELS = dict(coc=Coc, agile=Agile, ai=Ai)
 
+# -- hows : methods that pin drivers, to bring a project near heaven ------
+# Heaven: every goal at zero. d2h is 0 there; 1 where every goal is at
+# (or past) the 90th percentile of the project under its named changes.
+# A method is a generator, how(m, base, look, rnd). base: the project's
+# ranges. look(pins): the project's score under those pins (a row: see
+# core.py; row[0] is its d2h). rnd: the method's own random numbers. It
+# yields (pins, row) each time it decides something. A search pins only
+# inside the project's ranges, and never its size. A named change (of
+# which each model has several) may pin anything, anywhere.
+def free(m, base, rnd):
+  "The drivers a search may pin, shuffled: not the size; not the fixed."
+  ks = [k for k, (lo, hi) in base.items() if lo < hi and k != m.unit]
+  rnd.shuffle(ks); return ks
+
+def rand(m, base, look, rnd):
+  "Pin every free driver at one end of its range, without looking."
+  pins = {}
+  for k in free(m, base, rnd):
+    v = rnd.choice(base[k]); pins = pins | {k: (v, v)}
+    yield pins, look(pins)
+
+def seesaw(m, base, look, rnd):
+  "Try each free driver at its low, and its high, end; keep what helps."
+  pins = {}; now = look(pins)
+  for k in free(m, base, rnd):
+    lo, hi = [pins | {k: (v, v)} for v in base[k]]
+    a, b = look(lo), look(hi)
+    new, got = (a, lo) if a[0] < b[0] else (b, hi)
+    if new[0] < now[0]: pins, now = got, new
+    yield pins, now
+
+def change(pins):
+  "A method that makes one named change, and stops."
+  def how(m, base, look, rnd): yield pins, look(pins)
+  return how
+
+HOWS = dict(rand=rand, seesaw=seesaw)
+
+# -- task : what the duel runs --------------------------------------------
+def Search():
+  "Pin drivers of -project, of -model. Cost: 100 * d2h, on fresh runs."
+  m = MODELS[the.model]()
+  hows = HOWS | {k: change(pins) for k, pins in moves(m).items()}
+  if the.project not in m.projects: the.project = list(m.projects)[0]
+  if the.how not in hows: the.how = "seesaw"     # e.g. the model changed
+  if the.vs not in hows: the.vs = "baseline"
+  base = m.drivers | m.usual | m.projects[the.project]
+  span = spans({k: runs(m, base | pins, the.looks, the.seed)
+                for k, pins in moves(m).items()})
+  span = {g: (0, hi) for g, (_, hi) in span.items()}   # heaven: all zero
+  def trial(how, seed):
+    def look(pins, seed=seed):
+      return row(how, runs(m, base | pins, the.looks, seed), span)
+    def step(n, pins, r, cost=None):
+      return o(m=m, base=base, goals=list(span), pins=pins, row=r, n=n,
+               cost=cost)
+    n, pins = 0, {}
+    for n, (pins, r) in enumerate(hows[how](m, base, look,
+                                            random.Random(seed)), 1):
+      yield step(n, pins, r)
+    r = look(pins, seed + 1000)                  # fresh runs judge it
+    yield step(n, pins, r, 100 * r[0])
+  def say(s):
+    last = [f"{k}={v}" for k, (v, _) in s.pins.items()][-1:]
+    return (f"{s.n:3} d2h {s.row[0]:.2f} " +
+            " ".join(f"{g} {v:,.0f}" for g, v in zip(s.goals, s.row[4])) +
+            f"  {len(s.pins)} pinned " + " ".join(last))
+  return Task(hows, dict(model=list(MODELS), project=list(m.projects)),
+              trial=trial, say=say, up=False, won="IS NEARER HEAVEN",
+              lo=0, hi=100, hz=5, top=80,
+              note="cost: 100 * d2h, judged on fresh runs; less is better")
+
 # -- eg : commands: --x runs eg_x (see lib.py) ----------------------------
 def model(): return MODELS[the.model]()
 
@@ -334,16 +420,17 @@ def eg_changes():
     for r in sorted(row(k, rs, span) for k, rs in got.items()):
       print("  " + line(r))
 
-def eg_tui():
-  "the screen: change a project by hand, and see what that does"
-  import tui; tui.start(MODELS, the.model)
+def eg_hand():
+  "a screen: change a project by hand, and see what that does"
+  import tui; tui.hand(MODELS, the.model)
 
 def eg_all():
-  "run every check"
+  "run every check; then the duel's --picks, --compare, --duel, --watch"
   for k, f in list(globals().items()):
-    if k.startswith("eg_") and k not in ("eg_all", "eg_tui"):
+    if k.startswith("eg_") and k not in ("eg_all", "eg_hand"):
       print("#", k[3:]); f()
+  commands(the, Search)["eg_all"]()
 
-def main(): cli(the, globals())
+def main(): cli(the, commands(the, Search) | globals())
 
 if __name__ == "__main__": main()
