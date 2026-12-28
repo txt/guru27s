@@ -6,11 +6,13 @@
 #   (a,b,..)   do all of these, in order
 #   [a,b,..]   do any one of these
 # If ok(test) fails, go back to the last choice and pick again.
+# To change wm, set names: wm[k]=v. Never change a value in place.
 #   many       many ways to do one step
 #   worlds     all the largest sets of steps that fit together
 #   best       the set of steps that fit together and pay the most
-import copy, random
-from collections import Counter
+import random
+from collections import Counter, defaultdict
+from collections.abc import Mapping
 
 class Fail(Exception): pass
 
@@ -25,10 +27,25 @@ class Step:
 
 def do(fun): return lambda *args: Step(fun, args)
 
+# -- working memory -------------------------------------------------------
+GONE, ALL = "<gone>", "<all>"
+
+class Memory(Mapping):
+  "A dict that notes what was read (before it was written), and written."
+  def __init__(i, now, wrote, seen):
+    i.now, i.wrote, i.seen = now, wrote, seen
+  def copy(i): return Memory(i.now.copy(), i.wrote.copy(), i.seen)
+  def __setitem__(i, k, v): i.now[k] = i.wrote[k] = v
+  def __getitem__(i, k):
+    if k not in i.wrote: i.seen[k] = i.now.get(k, GONE)
+    return i.now[k]
+  def __iter__(i): i.seen[ALL] = 1; return iter(i.now)
+  def __len__(i):  i.seen[ALL] = 1; return len(i.now)
+
 # -- interpreter ----------------------------------------------------------
 def once(step, wm, like=(), fails=100):
-  "Do step. Returns wm and the choices made (or None). Prefers like."
-  todo, path, wm, back = [step], (), copy.deepcopy(wm), []
+  "Returns names read, names written (None if step failed), and choices."
+  todo, path, wm, back = [step], (), Memory(dict(wm), {}, {}), []
   while True:
     try:
       while todo:
@@ -39,29 +56,47 @@ def once(step, wm, like=(), fails=100):
           ok(x)                                # nothing left to pick? fail
           s = random.choices(x, [20 if y.id in like else 1 for y in x])[0]
           back += [([y for y in x if y is not s],
-                    todo[:], path, copy.deepcopy(wm))]
+                    todo[:], path, wm.copy())]
           todo += [s]
           path += (s.id,)
-      return wm, path
+      return wm.seen, wm.wrote, path
     except Fail:
       fails -= 1
-      if not back or fails <= 0: return None
+      if back and fails <= 0: wm.seen[ALL] = 1        # did not try it all
+      if not back or fails <= 0: return wm.seen, None, path
       rest, todo, path, wm = back.pop()
       todo += [rest]
 
+def memo(step, wm, like, fails, old):
+  "Like once, but may reuse an old result, if what it read is the same."
+  olds = [x for x in old[step.id]
+          if all(wm.get(k, GONE) == v for k, v in x[0].items())]
+  for x in olds:
+    if x[1] is None: return x                         # a known dead end
+  liked = [20 if all(c in like for c in x[2]) else 1 for x in olds]
+  got = random.choices(olds + [None], liked + [1])[0]
+  if not got:
+    got = once(step, wm, like, fails)
+    if ALL not in got[0] and all(got[:2] != x[:2] for x in olds):
+      old[step.id] += [got]
+  return got
+
 def many(step, wm={}, n=100):
   "The working memories of the tries, out of n, that worked."
-  return [got[0] for _ in range(n) if (got := once(step, wm))]
+  return [wm | wrote for _ in range(n)
+          if (wrote := once(step, wm)[1]) is not None]
 
 # -- as much as possible --------------------------------------------------
-def most(steps, wm, like=(), fails=100):
+def most(steps, wm, like=(), fails=100, old=None):
   "Do each step that still fits. Returns wm, steps done, choices made."
   done, chose = set(), set()
   for s in steps:
-    if got := once(s, wm, like, fails):
-      wm = got[0]
+    _, wrote, path = (once(s, wm, like, fails) if old is None else
+                      memo(s, wm, like, fails, old))
+    if wrote is not None:
+      wm = wm | wrote
       done.add(s.id)
-      chose.update(got[1])
+      chose.update(path)
   return wm, frozenset(done), chose
 
 def losers(steps, lost):
@@ -83,7 +118,7 @@ def worlds(groups, wm={}, n=100):
 
 def best(steps, pay, wm={}, n=512, patience=20):
   "Climb: redo the last try, but with something it gave up done first."
-  top, stale = (-1,), patience
+  top, stale, old = (-1,), patience, defaultdict(list)
   for _ in range(n):
     if stale >= patience:                               # start afresh
       now, stale, like = -1, 0, ()
@@ -92,7 +127,7 @@ def best(steps, pay, wm={}, n=512, patience=20):
     else:
       up = random.choice([s for s in steps if s.id not in done] or steps)
       order = [up] + [s for s in steps if s is not up]
-    w, done1, chose = most(order, wm, like)
+    w, done1, chose = most(order, wm, like, old=old)
     new = sum(pay(s) for s in steps if s.id in done1)
     stale = 0 if new > now else stale + 1
     if new >= now: now, steps, done, like = new, order, done1, chose
